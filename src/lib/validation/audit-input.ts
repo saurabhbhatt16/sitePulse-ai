@@ -20,8 +20,8 @@ const textSchema = (label: string) =>
 
 const websiteUrlSchema = z
   .url({
-    protocol: /^https?$/,
-    error: "Enter a valid http:// or https:// URL",
+    protocol: /^https$/,
+    error: "Enter a valid https:// URL",
   })
   .refine((value) => value.length <= 2048, {
     error: "URL must be 2048 characters or fewer",
