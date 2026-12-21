@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 import AuditForm from "@/components/audit/AuditForm";
 import { Scorecard } from "@/components/audit/Scorecard";
+import { ReportActions } from "@/components/audit/ReportActions";
 import { RoiSimulator } from "@/components/simulator/RoiSimulator";
 import { sampleAuditResult } from "@/lib/audit/sample-result";
 
@@ -48,6 +49,9 @@ export default function Home() {
               {sampleReportLabel}
             </p>
             <Scorecard result={sampleAuditResult} />
+            <div className="mt-6">
+              <ReportActions result={sampleAuditResult} />
+            </div>
             <div className="mt-6">
               <RoiSimulator result={sampleAuditResult} />
             </div>
