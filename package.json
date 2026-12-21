@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types scripts/test-fetch-site.ts && node --experimental-strip-types scripts/test-parse-html.ts"
+    "test": "node --experimental-strip-types scripts/test-fetch-site.ts && node --experimental-strip-types scripts/test-parse-html.ts && node --experimental-strip-types scripts/test-audit-result.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

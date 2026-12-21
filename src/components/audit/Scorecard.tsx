@@ -1,0 +1,125 @@
+import {
+  Activity,
+  CircleDollarSign,
+  Gauge,
+  Lightbulb,
+  ListChecks,
+  MousePointerClick,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { IssuesList } from "@/components/audit/IssuesList";
+import { Recommendations } from "@/components/audit/Recommendations";
+import { Card } from "@/components/ui/Card";
+import { ErrorFallback } from "@/components/ui/ErrorFallback";
+import { ScoreGauge } from "@/components/ui/ScoreGauge";
+import { Skeleton } from "@/components/ui/Skeleton";
+import type { AuditResult } from "@/lib/validation/audit-result";
+
+type ScorecardProps = {
+  result: AuditResult;
+};
+
+type StatProps = {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+};
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
+}
+
+function Stat({ icon: Icon, label, value }: StatProps) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+      <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+      <div>
+        <p className="text-xs text-zinc-500 dark:text-zinc-500">{label}</p>
+        <p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+export function Scorecard({ result }: ScorecardProps) {
+  return (
+    <section className="space-y-6">
+      <Card title="Health score" icon={Gauge}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ScoreGauge label="Overall" value={result.overall} />
+          <ScoreGauge label="SEO" value={result.seo} />
+          <ScoreGauge label="Mobile" value={result.mobile} />
+          <ScoreGauge label="Conversion" value={result.conversion} />
+        </div>
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card title="Detected issues" icon={ListChecks}>
+          <IssuesList issues={result.issues} />
+        </Card>
+        <Card title="Prioritized fixes" icon={Lightbulb}>
+          <Recommendations recommendations={result.recommendations} />
+        </Card>
+      </div>
+
+      <Card title="Simulator defaults" icon={Activity}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat
+            icon={Users}
+            label="Visitors / month"
+            value={formatNumber(result.simulatorDefaults.monthlyVisitors)}
+          />
+          <Stat
+            icon={MousePointerClick}
+            label="Conversion rate"
+            value={`${formatNumber(result.simulatorDefaults.conversionRatePct)}%`}
+          />
+          <Stat
+            icon={CircleDollarSign}
+            label="Customer value"
+            value={formatNumber(result.simulatorDefaults.averageCustomerValue)}
+          />
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+export function ScorecardSkeleton() {
+  return (
+    <section className="space-y-6" aria-busy="true">
+      <Card>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-40" />
+          ))}
+        </div>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <div className="space-y-3">
+            <Skeleton className="h-5 w-1/3" />
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
+        </Card>
+        <Card>
+          <div className="space-y-3">
+            <Skeleton className="h-5 w-1/3" />
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
+        </Card>
+      </div>
+    </section>
+  );
+}
+
+export function ScorecardError({ message }: { message?: string }) {
+  return (
+    <section className="space-y-6">
+      <ErrorFallback message={message} />
+    </section>
+  );
+}
