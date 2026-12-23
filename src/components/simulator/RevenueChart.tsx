@@ -29,24 +29,30 @@ export function RevenueChart({
   const display = (value: number) => formatCurrency(value, currency, estimatedInrPerUsd);
 
   return (
-    <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 12, right: 8, bottom: 4, left: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
-          <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-          <YAxis
-            width={92}
-            tickFormatter={(value) => display(Number(value))}
-            tick={{ fontSize: 11 }}
-            tickLine={false}
-            axisLine={false}
-          />
-          <Tooltip formatter={(value) => display(Number(value ?? 0))} />
-          <Legend />
-          <Bar dataKey="current" name="Current" fill="#a1a1aa" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="projected" name="Projected" fill="#10b981" radius={[6, 6, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+    <div>
+      <p className="sr-only">
+        Current monthly revenue: {display(current)}. Projected monthly revenue:{" "}
+        {display(projected)}.
+      </p>
+      <div className="h-64 w-full" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 12, right: 8, bottom: 4, left: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+            <YAxis
+              width={96}
+              tickFormatter={(value) => display(Number(value))}
+              tick={{ fontSize: 10 }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Tooltip formatter={(value) => display(Number(value ?? 0))} />
+            <Legend />
+            <Bar dataKey="current" name="Current" fill="#a1a1aa" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="projected" name="Projected" fill="#10b981" radius={[6, 6, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

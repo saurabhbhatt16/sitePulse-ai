@@ -13,12 +13,12 @@ export function Recommendations({ recommendations }: RecommendationsProps) {
           key={recommendation.title}
           className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
                 {index + 1}
               </span>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   {recommendation.title}
                 </h3>
@@ -27,7 +27,7 @@ export function Recommendations({ recommendations }: RecommendationsProps) {
                 </p>
               </div>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <span className="inline-flex w-fit shrink-0 items-center gap-1 self-start rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
               <TrendingUp aria-hidden className="h-3.5 w-3.5" />+{recommendation.estimatedLiftPct}%
             </span>
           </div>

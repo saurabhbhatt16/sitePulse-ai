@@ -53,7 +53,7 @@ export function ScoreGauge({ label, value }: ScoreGaugeProps) {
           <span className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
             {value}
           </span>
-          <span className="text-[10px] text-zinc-500 dark:text-zinc-500">/ 100</span>
+          <span className="text-[10px] text-zinc-500 dark:text-zinc-400">/ 100</span>
         </div>
       </div>
       <p className="mt-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">{label}</p>

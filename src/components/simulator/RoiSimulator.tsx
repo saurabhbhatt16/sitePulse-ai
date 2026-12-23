@@ -46,11 +46,14 @@ function Slider({
 }: SliderProps) {
   return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <label htmlFor={id} className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
           {label}
         </label>
-        <output htmlFor={id} className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+        <output
+          htmlFor={id}
+          className="text-sm font-semibold text-zinc-900 dark:text-zinc-50"
+        >
           {display}
         </output>
       </div>
@@ -63,7 +66,7 @@ function Slider({
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         aria-valuetext={display}
-        className="h-2 w-full cursor-pointer accent-emerald-600 dark:accent-emerald-400"
+        className="h-2 w-full cursor-pointer accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:accent-emerald-400"
       />
     </div>
   );
@@ -117,7 +120,7 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
         </p>
         <div>
           <CurrencyToggle value={currency} onChange={setCurrency} />
-          <p className="mt-2 text-right text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-2 text-left text-xs text-zinc-500 dark:text-zinc-400 sm:text-right">
             {USD_ESTIMATE_NOTE}
           </p>
         </div>
@@ -170,7 +173,7 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
                 type="checkbox"
                 checked={selectedTitles.includes(recommendation.title)}
                 onChange={() => toggleRecommendation(recommendation.title)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600 dark:accent-emerald-400"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:accent-emerald-400"
               />
               <span>
                 <span className="block font-semibold">{recommendation.title}</span>
@@ -186,7 +189,7 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Current monthly revenue</p>
-          <p className="mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+          <p className="mt-1 break-words text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
             {display(current)}
           </p>
         </div>
@@ -194,7 +197,7 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
           <p className="text-xs text-emerald-700 dark:text-emerald-300">
             Projected monthly revenue
           </p>
-          <p className="mt-1 text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
+          <p className="mt-1 break-words text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
             {display(projected)}
           </p>
         </div>

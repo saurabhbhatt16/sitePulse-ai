@@ -50,14 +50,14 @@ export function IssuesList({ issues }: IssuesListProps) {
             key={`${issue.title}-${index}`}
             className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
               <span
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.className}`}
+                className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.className}`}
               >
                 <Icon aria-hidden className="h-3.5 w-3.5" />
                 {meta.label}
               </span>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   {issue.title}
                 </h3>
