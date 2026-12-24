@@ -6,6 +6,7 @@ import {
 } from "../../../lib/audit/fetch-site.ts";
 import {
   AuditGeminiError,
+  GEMINI_BUDGET_MS,
   generateAuditResult,
   type GenerateAuditOptions,
   type GeminiClientLike,
@@ -15,8 +16,9 @@ import { auditInputSchema } from "../../../lib/validation/audit-input.ts";
 import type { AuditResult } from "../../../lib/validation/audit-result";
 import { parsedHtmlSignalsSchema } from "../../../lib/validation/parsed-signals.ts";
 
+export const maxDuration = 90;
+
 const MAX_BODY_BYTES = 10 * 1024;
-const TOTAL_BUDGET_MS = 20_000;
 const MAX_FETCH_MS = 8000;
 
 type FetchSiteFn = (input: string, opts?: FetchSiteOptions) => Promise<FetchSiteResult>;
@@ -140,7 +142,6 @@ function geminiStatus(code: AuditGeminiError["code"]): number {
 
 export function createAuditHandler(deps: AuditHandlerDeps = {}) {
   const now = deps.now ?? Date.now;
-  const deadline = now() + (deps.deadlineMs ?? TOTAL_BUDGET_MS);
   const fetchFn = deps.fetchSite ?? fetchSite;
   const generateFn = deps.generateAudit ?? generateAuditResult;
   const generateOptions: Omit<GenerateAuditOptions, "deadline"> = {
@@ -168,14 +169,9 @@ export function createAuditHandler(deps: AuditHandlerDeps = {}) {
     let signals: AuditSignals;
 
     if (input.mode === "url") {
-      const remaining = deadline - now();
-      if (remaining <= 0) return jsonError(504, "The AI service took too long. Try again.");
-
       let fetched: FetchSiteResult;
       try {
-        fetched = await fetchFn(input.websiteUrl, {
-          timeoutMs: Math.min(MAX_FETCH_MS, remaining),
-        });
+        fetched = await fetchFn(input.websiteUrl, { timeoutMs: MAX_FETCH_MS });
       } catch {
         return jsonError(502, "We couldn't reach this site. Check the URL or try again.");
       }
@@ -205,6 +201,7 @@ export function createAuditHandler(deps: AuditHandlerDeps = {}) {
     }
 
     try {
+      const deadline = now() + (deps.deadlineMs ?? GEMINI_BUDGET_MS);
       const result = await generateFn(signals, { ...generateOptions, deadline });
       return Response.json(result, { status: 200 });
     } catch (error: unknown) {

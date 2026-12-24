@@ -6,11 +6,16 @@ import type { AuditResult } from "../src/lib/validation/audit-result";
 type AuditHandler = (request: Request) => Promise<Response>;
 
 type RouteModule = {
+  maxDuration: number;
   createAuditHandler: (deps?: AuditHandlerDeps) => AuditHandler;
   GET: () => Response;
   PUT: () => Response;
   PATCH: () => Response;
   DELETE: () => Response;
+};
+
+type GeminiModule = {
+  GEMINI_BUDGET_MS: number;
 };
 
 type SampleModule = {
@@ -47,6 +52,11 @@ const URL_BODY = JSON.stringify({ mode: "url", websiteUrl: "https://example.com"
 async function loadRoute(): Promise<RouteModule> {
   const modulePath = "../src/app/api/audit/route.ts";
   return (await import(modulePath)) as RouteModule;
+}
+
+async function loadGemini(): Promise<GeminiModule> {
+  const modulePath = "../src/lib/audit/gemini.ts";
+  return (await import(modulePath)) as GeminiModule;
 }
 
 async function loadSample(): Promise<SampleModule> {
@@ -134,8 +144,12 @@ const tests: TestCase[] = [
   {
     name: "valid manual input returns a schema-valid audit result",
     run: async () => {
-      const { createAuditHandler } = await loadRoute();
+      const route = await loadRoute();
+      const { GEMINI_BUDGET_MS } = await loadGemini();
+      const { createAuditHandler } = route;
       const { sampleAuditResult } = await loadSample();
+      assert(route.maxDuration === 90, "route maxDuration should be 90");
+      assert(GEMINI_BUDGET_MS === 60_000, "Gemini budget should be 60000 ms");
       const state = createState(JSON.stringify(sampleAuditResult));
       const handler = createAuditHandler({
         geminiClient: createMockGemini(state),
@@ -384,7 +398,7 @@ const tests: TestCase[] = [
     },
   },
   {
-    name: "503 retry is skipped when less than 3s remain in the 20s budget",
+    name: "503 retry is skipped when less than 3s remain in the 60s Gemini budget",
     run: async () => {
       const { createAuditHandler } = await loadRoute();
       const state = createState();
@@ -421,7 +435,7 @@ const tests: TestCase[] = [
       const body = await readJson(response);
       assert(response.status === 504, `expected 504, got ${response.status}`);
       assert(
-        body.error === "The AI service took too long. Try again.",
+        body.error === "The AI service took longer than expected. Try again.",
         "unexpected timeout message",
       );
       assert(state.calls.length === 0, "Gemini was called after deadline");
@@ -442,9 +456,11 @@ const tests: TestCase[] = [
       ].join("");
       const state = createState(JSON.stringify(sampleAuditResult));
       let fetchCalls = 0;
+      let fetchTimeoutMs: number | undefined;
       const handler = createAuditHandler({
-        fetchSite: async (): Promise<FetchSiteResult> => {
+        fetchSite: async (...args): Promise<FetchSiteResult> => {
           fetchCalls += 1;
+          fetchTimeoutMs = args[1]?.timeoutMs;
           return {
             ok: true,
             url: "https://example.com",
@@ -463,6 +479,7 @@ const tests: TestCase[] = [
       assert(response.status === 200, `expected 200, got ${response.status}`);
       assertNoSecrets(bodyText, "prompt-injection");
       assert(fetchCalls === 1, "expected one fetch call");
+      assert(fetchTimeoutMs === 8000, "fetchSite timeout should stay at 8000 ms");
       assert(state.calls.length === 1, "expected one Gemini call");
 
       const call = state.calls[0];

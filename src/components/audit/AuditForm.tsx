@@ -21,6 +21,7 @@ import { RoiSimulator } from "@/components/simulator/RoiSimulator";
 type AuditStatus = "idle" | "loading" | "success" | "error";
 
 const GENERIC_ERROR = "The AI response could not be used. Try again.";
+const CLIENT_TIMEOUT_MS = 90_000;
 
 export default function AuditForm() {
   const [mode, setMode] = useState<AuditMode>("url");
@@ -93,6 +94,11 @@ export default function AuditForm() {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, CLIENT_TIMEOUT_MS);
     setStatus("loading");
     setResult(null);
     setErrorMessage(null);
@@ -132,10 +138,17 @@ export default function AuditForm() {
       setResult(parsedResult.data);
       setStatus("success");
     } catch {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        if (timedOut) {
+          setErrorMessage("The AI service took longer than expected. Try again.");
+          setStatus("error");
+        }
+        return;
+      }
       setErrorMessage("We couldn't reach the audit service. Try again.");
       setStatus("error");
     } finally {
+      clearTimeout(timeoutId);
       if (controllerRef.current === controller) {
         controllerRef.current = null;
       }

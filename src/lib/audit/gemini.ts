@@ -15,7 +15,7 @@ const ERROR_MESSAGES: Record<AuditGeminiErrorCode, string> = {
   rate_limited: "Free-tier limit reached. Try again later.",
   unavailable: "The AI service is busy. Try again in a minute.",
   model_not_found: "The configured AI model was not found. Check GEMINI_MODEL.",
-  timeout: "The AI service took too long. Try again.",
+  timeout: "The AI service took longer than expected. Try again.",
   invalid_output: "The AI response could not be used. Try again.",
 };
 
@@ -48,13 +48,15 @@ export type GeminiClientLike = {
 };
 
 export type GenerateAuditOptions = {
-  deadline: number;
+  deadline?: number;
+  budgetMs?: number;
   client?: GeminiClientLike;
   apiKey?: string;
   model?: string;
   sleep?: (ms: number) => Promise<void>;
 };
 
+export const GEMINI_BUDGET_MS = 60_000;
 const RETRY_DELAY_MS = 2000;
 const RETRY_MIN_REMAINING_MS = 3000;
 const DEFAULT_MODEL = "gemini-2.5-flash";
@@ -183,10 +185,11 @@ export async function generateAuditResult(
     options.client ?? (new GoogleGenAI({ apiKey }) as unknown as GeminiClientLike);
   const sleep = options.sleep ?? defaultSleep;
   const contents = buildUserPrompt(signals);
+  const deadline = options.deadline ?? Date.now() + (options.budgetMs ?? GEMINI_BUDGET_MS);
   let retried = false;
 
   while (true) {
-    const remainingMs = options.deadline - Date.now();
+    const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) throw new AuditGeminiError("timeout");
 
     const controller = new AbortController();
@@ -213,7 +216,7 @@ export async function generateAuditResult(
       if (
         mapped.code === "unavailable" &&
         !retried &&
-        options.deadline - Date.now() >= RETRY_MIN_REMAINING_MS
+        deadline - Date.now() >= RETRY_MIN_REMAINING_MS
       ) {
         retried = true;
         await sleep(RETRY_DELAY_MS);
