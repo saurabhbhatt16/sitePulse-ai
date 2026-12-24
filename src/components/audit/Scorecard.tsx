@@ -86,7 +86,6 @@ export function Scorecard({ result }: ScorecardProps) {
   );
 }
 
-// Reserved for Module 5 real audit loading state.
 export function ScorecardSkeleton() {
   return (
     <section className="space-y-6" aria-busy="true">

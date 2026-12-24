@@ -1,29 +1,53 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ArrowRight, CheckCircle2, CircleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, CircleAlert } from "lucide-react";
 import {
   auditInputSchema,
   defaultManualDraft,
   defaultUrlDraft,
   toFieldErrors,
   type AuditFieldName,
-  type AuditInput,
   type AuditMode,
   type ManualDraft,
 } from "@/lib/validation/audit-input";
+import { auditResultSchema, type AuditResult } from "@/lib/validation/audit-result";
 import { Field } from "./Field";
 import { ModeToggle } from "./ModeToggle";
+import { ReportActions } from "./ReportActions";
+import { Scorecard, ScorecardError, ScorecardSkeleton } from "./Scorecard";
+import { RoiSimulator } from "@/components/simulator/RoiSimulator";
+
+type AuditStatus = "idle" | "loading" | "success" | "error";
+
+const GENERIC_ERROR = "The AI response could not be used. Try again.";
 
 export default function AuditForm() {
   const [mode, setMode] = useState<AuditMode>("url");
   const [urlDraft, setUrlDraft] = useState(defaultUrlDraft);
   const [manualDraft, setManualDraft] = useState(defaultManualDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitted, setSubmitted] = useState<AuditInput | null>(null);
+  const [status, setStatus] = useState<AuditStatus>("idle");
+  const [result, setResult] = useState<AuditResult | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      controllerRef.current?.abort();
+    };
+  }, []);
 
   const draft = mode === "url" ? urlDraft : manualDraft;
   const hasErrors = Object.keys(errors).length > 0;
+
+  function resetLiveResult() {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    setStatus("idle");
+    setResult(null);
+    setErrorMessage(null);
+  }
 
   function clearError(field: string) {
     setErrors((current) => {
@@ -37,13 +61,13 @@ export default function AuditForm() {
   function changeMode(next: AuditMode) {
     setMode(next);
     setErrors({});
-    setSubmitted(null);
+    resetLiveResult();
   }
 
   function updateWebsiteUrl(value: string) {
     setUrlDraft((current) => ({ ...current, websiteUrl: value }));
     clearError("websiteUrl");
-    setSubmitted(null);
+    resetLiveResult();
   }
 
   function updateManual(
@@ -52,21 +76,70 @@ export default function AuditForm() {
   ) {
     setManualDraft((current) => ({ ...current, [field]: value }));
     clearError(field);
-    setSubmitted(null);
+    resetLiveResult();
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const result = auditInputSchema.safeParse(draft);
-    if (!result.success) {
-      setErrors(toFieldErrors(result.error));
-      setSubmitted(null);
+    const parsedInput = auditInputSchema.safeParse(draft);
+    if (!parsedInput.success) {
+      setErrors(toFieldErrors(parsedInput.error));
+      resetLiveResult();
       return;
     }
 
     setErrors({});
-    setSubmitted(result.data);
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setStatus("loading");
+    setResult(null);
+    setErrorMessage(null);
+
+    try {
+      const response = await fetch("/api/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsedInput.data),
+        signal: controller.signal,
+      });
+
+      const data: unknown = await response.json().catch(() => null);
+      if (controller.signal.aborted) return;
+
+      if (!response.ok) {
+        const bodyError =
+          typeof data === "object" &&
+          data !== null &&
+          "error" in data &&
+          typeof (data as { error?: unknown }).error === "string"
+            ? (data as { error: string }).error
+            : GENERIC_ERROR;
+        setErrorMessage(bodyError);
+        setStatus("error");
+        return;
+      }
+
+      const parsedResult = auditResultSchema.safeParse(data);
+      if (controller.signal.aborted) return;
+      if (!parsedResult.success) {
+        setErrorMessage(GENERIC_ERROR);
+        setStatus("error");
+        return;
+      }
+
+      setResult(parsedResult.data);
+      setStatus("success");
+    } catch {
+      if (controller.signal.aborted) return;
+      setErrorMessage("We couldn't reach the audit service. Try again.");
+      setStatus("error");
+    } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+      }
+    }
   }
 
   const fields: Record<AuditFieldName, string | undefined> = {
@@ -81,7 +154,7 @@ export default function AuditForm() {
     <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-xl shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/40 sm:p-7">
       <ModeToggle value={mode} onChange={changeMode} />
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6">
+      <form onSubmit={handleSubmit} noValidate aria-busy={status === "loading"} className="mt-6">
         {hasErrors ? (
           <p
             role="alert"
@@ -149,25 +222,31 @@ export default function AuditForm() {
 
         <button
           type="submit"
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400"
+          disabled={status === "loading"}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400"
         >
-          Continue to audit
+          {status === "loading" ? "Auditing…" : "Continue to audit"}
           <ArrowRight aria-hidden className="h-4 w-4" />
         </button>
       </form>
 
-      {submitted ? (
-        <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/40">
-          <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-200">
-            <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0" />
-            Input validated locally
-          </p>
-          <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
-            No API call yet — /api/audit arrives in Module 5.
-          </p>
-          <pre className="mt-3 overflow-x-auto rounded-xl bg-white/70 p-3 text-xs text-zinc-800 dark:bg-black/30 dark:text-zinc-100">
-            {JSON.stringify(submitted, null, 2)}
-          </pre>
+      {status === "loading" ? (
+        <div className="mt-6">
+          <ScorecardSkeleton />
+        </div>
+      ) : null}
+
+      {status === "error" ? (
+        <div className="mt-6">
+          <ScorecardError message={errorMessage ?? undefined} />
+        </div>
+      ) : null}
+
+      {status === "success" && result ? (
+        <div className="mt-6 space-y-6">
+          <Scorecard result={result} />
+          <ReportActions result={result} />
+          <RoiSimulator result={result} />
         </div>
       ) : null}
     </section>
