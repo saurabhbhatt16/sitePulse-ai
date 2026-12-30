@@ -40,3 +40,7 @@ next-env.d.ts
 /.agents/skills/code-review
 /.agents/skills/ponytail
 # skills:end
+
+# opencode
+/AGENTS.md
+/.opencode/skills/
