@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   Bar,
@@ -51,10 +51,24 @@ export function RevenueChart({
               tickLine={false}
               axisLine={false}
             />
-            <Tooltip formatter={(value) => display(Number(value ?? 0))} />
-            <Legend />
-            <Bar dataKey="current" name="Current" fill="#a1a1aa" radius={[6, 6, 0, 0]} />
-            <Bar dataKey="projected" name="Projected" fill="#10b981" radius={[6, 6, 0, 0]} />
+            <Tooltip
+              formatter={(value) => display(Number(value ?? 0))}
+              contentStyle={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                color: "var(--foreground)",
+              }}
+              itemStyle={{ color: "var(--foreground)" }}
+              labelStyle={{ color: "var(--foreground)" }}
+            />
+            <Legend wrapperStyle={{ color: "var(--foreground)", fontSize: 12 }} />
+            <Bar dataKey="current" name="Current" fill="var(--chart-current)" radius={[4, 4, 0, 0]} />
+            <Bar
+              dataKey="projected"
+              name="Projected"
+              fill="var(--chart-projected)"
+              radius={[4, 4, 0, 0]}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>

@@ -5,10 +5,14 @@ export const parsedHtmlSignalsSchema = z.object({
   metaDescription: z.string().max(240),
   hasViewport: z.boolean(),
   h1s: z.array(z.string().max(120)).max(5),
-  images: z.object({
-    total: z.number().int().nonnegative(),
-    missingAlt: z.number().int().nonnegative(),
-  }),
+  images: z
+    .object({
+      total: z.number().int().nonnegative(),
+      missingAlt: z.number().int().nonnegative(),
+    })
+    .refine((images) => images.missingAlt <= images.total, {
+      message: "missingAlt cannot exceed total",
+    }),
   ctaCandidates: z
     .array(
       z.object({
@@ -18,6 +22,16 @@ export const parsedHtmlSignalsSchema = z.object({
       }),
     )
     .max(8),
+  h2Count: z.number().int().min(0).max(200),
+  hasOgTags: z.boolean(),
+  hasTwitterCard: z.boolean(),
+  hasJsonLd: z.boolean(),
+  hasContactForm: z.boolean(),
+  hasSitemapLink: z.boolean(),
+  links: z.object({
+    internal: z.number().int().min(0).max(500),
+    external: z.number().int().min(0).max(500),
+  }),
   hasCanonical: z.boolean(),
   hasLang: z.boolean(),
 });

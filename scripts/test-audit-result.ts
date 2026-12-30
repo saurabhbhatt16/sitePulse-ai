@@ -123,6 +123,27 @@ const tests: TestCase[] = [
     },
   },
   {
+    name: "rejects estimatedLiftPct above 100",
+    run: async () => {
+      const schema = await loadSchema();
+      const sample = await loadSample();
+      const invalid = {
+        ...sample.sampleAuditResult,
+        recommendations: sample.sampleAuditResult.recommendations.map((item, index) =>
+          index === 0 ? { ...item, estimatedLiftPct: 150 } : item,
+        ),
+      };
+      const result = schema.auditResultSchema.safeParse(invalid);
+      const paths = pathsOf(result);
+
+      assert(!result.success, "lift above 100 unexpectedly passed");
+      assert(
+        paths.includes("recommendations.0.estimatedLiftPct"),
+        `missing lift path: ${JSON.stringify(paths)}`,
+      );
+    },
+  },
+  {
     name: "rejects more than 12 issues",
     run: async () => {
       const schema = await loadSchema();

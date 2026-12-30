@@ -39,6 +39,17 @@ async function expectValid(result: unknown): Promise<void> {
   schema.parsedHtmlSignalsSchema.parse(result);
 }
 
+async function expectInvalid(result: unknown): Promise<void> {
+  const schema = await loadSchema();
+  let threw = false;
+  try {
+    schema.parsedHtmlSignalsSchema.parse(result);
+  } catch {
+    threw = true;
+  }
+  assert(threw, "expected schema validation to reject the input");
+}
+
 function logResult(name: string, ok: boolean, detail: string): void {
   console.log(`[${ok ? "PASS" : "FAIL"}] ${name} :: ${detail}`);
 }
@@ -231,6 +242,76 @@ const tests: TestCase[] = [
       const ctaText = result.ctaCandidates[0]?.text ?? "";
       assert(Array.from(ctaText).length === 80, `cta chars ${Array.from(ctaText).length}`);
       assert(ctaText.endsWith("…"), "cta ellipsis");
+    },
+  },
+  {
+    name: "extracts metadata, structured data, forms, headings, and link signals",
+    run: async () => {
+      const parseHtml = await loadParseHtml();
+      const html = `<!doctype html><html><head>
+        <meta property="og:title" content="Acme">
+        <meta name="twitter:card" content="summary">
+        <link rel="sitemap" href="/sitemap.xml">
+        <link rel="canonical" href="https://acme.example/">
+        <script type="application/ld+json">{"@type":"LocalBusiness"}</script>
+        <script type="application/ld+json">   </script>
+      </head><body>
+        <h2>Services</h2><h2>Pricing</h2><h2>About</h2>
+        <form action="/contact"><input name="email"></form>
+        <a href="/about">About</a>
+        <a href="https://acme.example/contact">Contact</a>
+        <a href="https://partner.example/">Partner</a>
+        <a href="mailto:hi@acme.example">Email</a>
+        <a href="javascript:void(0)">Unsafe</a>
+      </body></html>`;
+
+      const result = parseHtml(html, "https://acme.example/home");
+      await expectValid(result);
+
+      assertEqual(result.h2Count, 3, "h2 count");
+      assertEqual(result.hasOgTags, true, "og tags");
+      assertEqual(result.hasTwitterCard, true, "twitter card");
+      assertEqual(result.hasJsonLd, true, "json ld");
+      assertEqual(result.hasContactForm, true, "contact form");
+      assertEqual(result.hasSitemapLink, true, "sitemap link");
+      assertEqual(result.links, { internal: 2, external: 1 }, "link counts");
+    },
+  },
+  {
+    name: "caps h2 and link counts and ignores empty JSON-LD or form-less fields",
+    run: async () => {
+      const parseHtml = await loadParseHtml();
+      const html = `${"<h2>Section</h2>".repeat(210)}${'<a href="/x">X</a>'.repeat(510)}${'<a href="https://other.example/">Y</a>'.repeat(510)}<script type="application/ld+json">  </script><form></form>`;
+      const result = parseHtml(html, "https://acme.example/");
+      await expectValid(result);
+
+      assertEqual(result.h2Count, 200, "capped h2 count");
+      assertEqual(result.links, { internal: 500, external: 500 }, "capped link counts");
+      assertEqual(result.hasJsonLd, false, "empty json ld");
+      assertEqual(result.hasContactForm, false, "empty form");
+    },
+  },
+  {
+    name: "rejects missingAlt greater than total images",
+    run: async () => {
+      const sample = {
+        title: "",
+        metaDescription: "",
+        hasViewport: false,
+        h1s: [],
+        images: { total: 2, missingAlt: 3 },
+        ctaCandidates: [],
+        h2Count: 0,
+        hasOgTags: false,
+        hasTwitterCard: false,
+        hasJsonLd: false,
+        hasContactForm: false,
+        hasSitemapLink: false,
+        links: { internal: 0, external: 0 },
+        hasCanonical: false,
+        hasLang: false,
+      };
+      await expectInvalid(sample);
     },
   },
 ];

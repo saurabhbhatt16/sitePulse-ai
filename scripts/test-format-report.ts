@@ -2,7 +2,7 @@ import type { AuditResult } from "../src/lib/validation/audit-result";
 
 type ReportModule = {
   CURRENCY_NOTE: string;
-  formatReport: (result: AuditResult) => { plainText: string; markdown: string };
+  formatReport: (result: AuditResult) => { plainText: string; markdown: string; csv: string };
 };
 
 type SampleModule = {
@@ -119,6 +119,63 @@ const tests: TestCase[] = [
       assertIncludes(report.markdown, "₹2,400", "markdown INR grouping");
       assertIncludes(report.plainText, "₹3,54,240", "plain text revenue grouping");
       assertIncludes(report.markdown, "₹3,54,240", "markdown revenue grouping");
+    },
+  },
+  {
+    name: "reports include total lift and projected monthly revenue",
+    run: async () => {
+      const { formatReport } = await loadReport();
+      const { sampleAuditResult } = await loadSample();
+      const report = formatReport(sampleAuditResult);
+      const totalLift = sampleAuditResult.recommendations.reduce(
+        (sum, item) => sum + item.estimatedLiftPct,
+        0,
+      );
+      assert(totalLift === 26, "unexpected sample total lift");
+
+      for (const [label, text] of [
+        ["plain text", report.plainText],
+        ["markdown", report.markdown],
+      ] as const) {
+        assertIncludes(text, `Total estimated lift: ${totalLift}%`, label);
+        assertIncludes(
+          text,
+          "Estimated projected monthly revenue (all fixes): ₹4,46,342",
+          label,
+        );
+      }
+    },
+  },
+  {
+    name: "CSV report escapes commas, quotes, newlines, and formula prefixes",
+    run: async () => {
+      const { formatReport } = await loadReport();
+      const { sampleAuditResult } = await loadSample();
+      const trickyTitle = '=SUM("A1", "B1")\nNext line';
+      const result: AuditResult = {
+        ...sampleAuditResult,
+        recommendations: [
+          { ...sampleAuditResult.recommendations[0], title: trickyTitle },
+          ...sampleAuditResult.recommendations.slice(1),
+        ],
+      };
+
+      const csv = formatReport(result).csv;
+      assert(csv.startsWith("Section,Item,Value,Detail\r\n"), "missing CSV header");
+      assert(csv.endsWith("\r\n"), "missing trailing CRLF");
+      assertIncludes(csv, '"\'=SUM(""A1"", ""B1"")\nNext line"', "escaped cell");
+      assertIncludes(csv, "Score,Overall,62,", "score row");
+      assertIncludes(
+        csv,
+        "Simulator,Estimated current monthly revenue (INR),354240,",
+        "current revenue row",
+      );
+      assertIncludes(
+        csv,
+        "Simulator,Estimated projected monthly revenue (INR),446342.4,",
+        "projected revenue row",
+      );
+      assertIncludes(csv, "Simulator,Total estimated lift,26%,", "total lift row");
     },
   },
   {

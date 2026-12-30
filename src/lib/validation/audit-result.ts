@@ -16,7 +16,7 @@ const recommendationSchema = z
   .object({
     title: titleSchema,
     detail: detailSchema,
-    estimatedLiftPct: z.number().finite().min(0),
+    estimatedLiftPct: z.number().finite().min(0).max(100),
   })
   .strict();
 

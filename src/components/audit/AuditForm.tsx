@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CircleAlert } from "lucide-react";
@@ -39,6 +39,7 @@ export default function AuditForm({ initialMode = "url" }: AuditFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<AuditStatus>("idle");
   const [result, setResult] = useState<AuditResult | null>(null);
+  const [resultVersion, setResultVersion] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const fieldRefs = useRef<Partial<Record<AuditFieldName, HTMLInputElement | null>>>({});
@@ -152,6 +153,7 @@ export default function AuditForm({ initialMode = "url" }: AuditFormProps) {
       }
 
       setResult(parsedResult.data);
+      setResultVersion((current) => current + 1);
       setStatus("success");
     } catch {
       if (controller.signal.aborted) {
@@ -184,14 +186,19 @@ export default function AuditForm({ initialMode = "url" }: AuditFormProps) {
   };
 
   return (
-    <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-200/60 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/40 sm:p-6">
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(24,33,28,0.04)] sm:p-6">
+      <div className="mb-6 border-b border-[var(--border)] pb-5">
+        <p className="text-xs font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">Audit setup</p>
+        <h2 className="mt-2 text-xl font-semibold tracking-tight text-[var(--foreground)]">Start with a URL or business details</h2>
+        <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Choose a mode, enter the details, and get a scored report with practical fixes.</p>
+      </div>
       <ModeToggle value={mode} onChange={changeMode} />
 
       <form onSubmit={handleSubmit} noValidate aria-busy={status === "loading"} className="mt-6">
         {hasErrors ? (
           <p
             role="alert"
-            className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+            className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50/70 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
           >
             <CircleAlert aria-hidden className="h-4 w-4 shrink-0" />
             Please fix the highlighted fields.
@@ -268,14 +275,17 @@ export default function AuditForm({ initialMode = "url" }: AuditFormProps) {
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={status === "loading"}
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400"
-        >
-          {status === "loading" ? "Auditing…" : "Continue to audit"}
-          <ArrowRight aria-hidden className="h-4 w-4" />
-        </button>
+        <div className="mt-6 flex flex-col gap-3 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-5 text-[var(--muted)]">Takes a moment. Results are based on public page signals.</p>
+          <button
+            type="submit"
+            disabled={status === "loading"}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1f6a4a] px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#19573d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto dark:bg-[#7bc89f] dark:text-[#102319] dark:hover:bg-[#93d6b1]"
+          >
+            {status === "loading" ? "Auditing..." : "Continue to audit"}
+            <ArrowRight aria-hidden className="h-4 w-4" />
+          </button>
+        </div>
       </form>
 
       {status === "loading" ? (
@@ -294,7 +304,7 @@ export default function AuditForm({ initialMode = "url" }: AuditFormProps) {
         <div className="mt-6 space-y-6">
           <Scorecard result={result} />
           <ReportActions result={result} />
-          <RoiSimulator result={result} />
+          <RoiSimulator key={resultVersion} result={result} />
         </div>
       ) : null}
     </section>

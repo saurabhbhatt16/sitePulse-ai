@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+﻿import { forwardRef } from "react";
 import { CircleAlert } from "lucide-react";
 
 type FieldProps = {
@@ -41,7 +41,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
     <div className="flex flex-col gap-2">
       <label
         htmlFor={id}
-        className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
+        className="text-sm font-medium text-[var(--foreground)]"
       >
         {label}
       </label>
@@ -58,14 +58,14 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
         step={step}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy || undefined}
-        className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-zinc-950 outline-none transition-colors duration-200 placeholder:text-zinc-400 focus:ring-2 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600 ${
+        className={`h-11 w-full rounded-md border bg-[var(--surface)] px-3.5 text-sm text-[var(--foreground)] outline-none transition-colors duration-200 placeholder:text-[color-mix(in_srgb,var(--muted)_70%,transparent)] focus:ring-2 ${
           error
-            ? "border-red-400 focus:border-red-500 focus:ring-red-500/30 dark:border-red-900"
-            : "border-zinc-200 focus:border-emerald-500 focus:ring-emerald-500/30 dark:border-zinc-800"
+            ? "border-red-400 focus:border-red-500 focus:ring-red-500/20 dark:border-red-800"
+            : "border-[var(--border)] focus:border-[var(--accent)] focus:ring-[color-mix(in_srgb,var(--accent)_18%,transparent)]"
         }`}
       />
       {hint ? (
-        <p id={hintId} className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+        <p id={hintId} className="text-xs leading-5 text-[var(--muted)]">
           {hint}
         </p>
       ) : null}

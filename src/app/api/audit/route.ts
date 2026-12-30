@@ -12,6 +12,12 @@ import {
   type GeminiClientLike,
 } from "../../../lib/audit/gemini.ts";
 import type { AuditSignals } from "../../../lib/audit/prompt";
+import {
+  createRouteGuard,
+  getClientId,
+  RATE_LIMIT_WINDOW_MS,
+  type RouteGuard,
+} from "../../../lib/audit/route-guard.ts";
 import { auditInputSchema } from "../../../lib/validation/audit-input.ts";
 import type { AuditResult } from "../../../lib/validation/audit-result";
 import { parsedHtmlSignalsSchema } from "../../../lib/validation/parsed-signals.ts";
@@ -20,6 +26,9 @@ export const maxDuration = 90;
 
 const MAX_BODY_BYTES = 10 * 1024;
 const MAX_FETCH_MS = 8000;
+const RATE_LIMIT_MESSAGE =
+  "Too many audits right now. Please wait a minute and try again.";
+const defaultGuard = createRouteGuard();
 
 type FetchSiteFn = (input: string, opts?: FetchSiteOptions) => Promise<FetchSiteResult>;
 type GenerateAuditFn = (
@@ -36,10 +45,15 @@ export type AuditHandlerDeps = {
   sleep?: (ms: number) => Promise<void>;
   deadlineMs?: number;
   now?: () => number;
+  guard?: RouteGuard;
 };
 
-function jsonError(status: number, error: string): Response {
-  return Response.json({ error }, { status });
+function jsonError(
+  status: number,
+  error: string,
+  headers?: HeadersInit,
+): Response {
+  return Response.json({ error }, { status, headers });
 }
 
 function methodNotAllowed(): Response {
@@ -135,13 +149,24 @@ function geminiStatus(code: AuditGeminiError["code"]): number {
       return 500;
     case "timeout":
       return 504;
+    case "network_error":
     case "invalid_output":
       return 502;
   }
 }
 
+function isAbortError(error: unknown): boolean {
+  return (
+    error !== null &&
+    typeof error === "object" &&
+    "name" in error &&
+    (error as { name?: unknown }).name === "AbortError"
+  );
+}
+
 export function createAuditHandler(deps: AuditHandlerDeps = {}) {
   const now = deps.now ?? Date.now;
+  const guard = deps.guard ?? defaultGuard;
   const fetchFn = deps.fetchSite ?? fetchSite;
   const generateFn = deps.generateAudit ?? generateAuditResult;
   const generateOptions: Omit<GenerateAuditOptions, "deadline"> = {
@@ -152,6 +177,14 @@ export function createAuditHandler(deps: AuditHandlerDeps = {}) {
   };
 
   return async function auditHandler(request: Request): Promise<Response> {
+    if (!guard.allow(getClientId(request))) {
+      return jsonError(
+        429,
+        RATE_LIMIT_MESSAGE,
+        { "Retry-After": String(Math.ceil(RATE_LIMIT_WINDOW_MS / 1000)) },
+      );
+    }
+
     const body = await readBodyWithLimit(request);
     if (!body.ok) return body.response;
 
@@ -166,13 +199,24 @@ export function createAuditHandler(deps: AuditHandlerDeps = {}) {
     if (!parsed.success) return jsonError(400, "Please check the form fields.");
 
     const input = parsed.data;
+    const cached = guard.getCached(input);
+    if (cached) {
+      return Response.json(cached, {
+        status: 200,
+        headers: { "x-sitepulse-cache": "HIT" },
+      });
+    }
+
     let signals: AuditSignals;
 
     if (input.mode === "url") {
       let fetched: FetchSiteResult;
       try {
         fetched = await fetchFn(input.websiteUrl, { timeoutMs: MAX_FETCH_MS });
-      } catch {
+      } catch (error: unknown) {
+        if (isAbortError(error)) {
+          return jsonError(504, "The site took too long to respond. Try again or use Manual mode.");
+        }
         return jsonError(502, "We couldn't reach this site. Check the URL or try again.");
       }
       if (!fetched.ok) return mapFetchError(fetched);
@@ -203,10 +247,14 @@ export function createAuditHandler(deps: AuditHandlerDeps = {}) {
     try {
       const deadline = now() + (deps.deadlineMs ?? GEMINI_BUDGET_MS);
       const result = await generateFn(signals, { ...generateOptions, deadline });
+      guard.setCached(input, result);
       return Response.json(result, { status: 200 });
     } catch (error: unknown) {
       if (error instanceof AuditGeminiError) {
         return jsonError(geminiStatus(error.code), error.message);
+      }
+      if (isAbortError(error)) {
+        return jsonError(504, "The AI service took longer than expected. Try again.");
       }
       return jsonError(502, "The AI response could not be used. Try again.");
     }

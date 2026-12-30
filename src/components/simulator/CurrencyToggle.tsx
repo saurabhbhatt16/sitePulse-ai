@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { Currency } from "@/lib/simulator/format";
 
@@ -17,7 +17,7 @@ export function CurrencyToggle({ value, onChange }: CurrencyToggleProps) {
     <div
       role="group"
       aria-label="Display currency"
-      className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100/70 p-1 dark:border-zinc-800 dark:bg-zinc-900/70"
+      className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-1"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -27,10 +27,10 @@ export function CurrencyToggle({ value, onChange }: CurrencyToggleProps) {
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
+            className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
               active
-                ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-50"
-                : "text-zinc-600 hover:bg-white/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+                ? "bg-[var(--surface)] text-[var(--foreground)] shadow-[0_1px_2px_rgba(24,33,28,0.06)]"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]"
             }`}
           >
             {option.label}

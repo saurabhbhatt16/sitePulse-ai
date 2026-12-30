@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+﻿import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 type CardProps = {
@@ -11,14 +11,14 @@ type CardProps = {
 export function Card({ title, icon: Icon, className = "", children }: CardProps) {
   return (
     <section
-      className={`rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+      className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(24,33,28,0.04)] sm:p-6 ${className}`}
     >
       {title ? (
-        <div className="mb-5 flex items-center gap-2.5">
+        <div className="mb-5 flex items-center gap-2.5 border-b border-[var(--border)] pb-4">
           {Icon ? (
-            <Icon aria-hidden className="h-[18px] w-[18px] shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <Icon aria-hidden className="h-[18px] w-[18px] shrink-0 text-[var(--accent)]" />
           ) : null}
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-base font-semibold tracking-tight text-[var(--foreground)]">
             {title}
           </h2>
         </div>

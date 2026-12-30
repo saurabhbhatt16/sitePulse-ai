@@ -85,7 +85,9 @@ const tests: TestCase[] = [
         assertIncludes(text, recommendation.title.replace(/[^\x20-\x7E]/g, ""), "recommendation");
       }
       assertIncludes(text, "INR 2,400", "INR customer value");
-      assertIncludes(text, "INR 3,54,240", "INR revenue");
+      assertIncludes(text, "INR 3,54,240", "INR current revenue");
+      assertIncludes(text, "INR 4,46,342", "INR projected revenue");
+      assertIncludes(text, "Total estimated lift: 26%", "total lift");
       assertIncludes(text, "USD is an estimate only; all amounts shown are INR.", "currency note");
       assert(!text.includes("₹"), "PDF must use INR instead of rupee symbol");
     },

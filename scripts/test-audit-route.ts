@@ -26,7 +26,7 @@ type ValidationModule = {
   auditResultSchema: { safeParse: (value: unknown) => { success: boolean } };
 };
 
-type MockResponse = { text?: string; status?: number };
+type MockResponse = { text?: string; status?: number; error?: unknown };
 
 type MockGeminiState = {
   calls: GeminiGenerateParams[];
@@ -51,7 +51,14 @@ const URL_BODY = JSON.stringify({ mode: "url", websiteUrl: "https://example.com"
 
 async function loadRoute(): Promise<RouteModule> {
   const modulePath = "../src/app/api/audit/route.ts";
-  return (await import(modulePath)) as RouteModule;
+  const mod = (await import(modulePath)) as RouteModule;
+  const { createRouteGuard } = await import("../src/lib/audit/route-guard.ts");
+  return {
+    ...mod,
+    createAuditHandler(deps?: AuditHandlerDeps) {
+      return mod.createAuditHandler({ guard: createRouteGuard(), ...deps });
+    },
+  };
 }
 
 async function loadGemini(): Promise<GeminiModule> {
@@ -117,6 +124,7 @@ function createMockGemini(state: MockGeminiState): GeminiClientLike {
         state.calls.push(params);
         const next = state.responses.shift();
         if (!next) throw new Error("unexpected Gemini invocation");
+        if ("error" in next) throw next.error;
         if (next.status !== undefined) {
           throw { status: next.status, message: SDK_CANARY };
         }
@@ -281,6 +289,7 @@ const tests: TestCase[] = [
       const bodyText = await response.text();
       const body = JSON.parse(bodyText) as Record<string, unknown>;
       assert(response.status === 502, `expected 502, got ${response.status}`);
+      assertErrorShape(body, "502 invalid output");
       assert(
         body.error === "The AI response could not be used. Try again.",
         "unexpected error message",
@@ -305,6 +314,7 @@ const tests: TestCase[] = [
       const bodyText = await response.text();
       const body = JSON.parse(bodyText) as Record<string, unknown>;
       assert(response.status === 429, `expected 429, got ${response.status}`);
+      assertErrorShape(body, "429 rate limited");
       assert(
         body.error === "Free-tier limit reached. Try again later.",
         "unexpected 429 message",
@@ -328,6 +338,7 @@ const tests: TestCase[] = [
       const bodyText = await response.text();
       const body = JSON.parse(bodyText) as Record<string, unknown>;
       assert(response.status === 500, `expected 500, got ${response.status}`);
+      assertErrorShape(body, "500 missing key");
       assert(
         body.error === "The AI service is not configured.",
         "unexpected missing-key message",
@@ -352,6 +363,7 @@ const tests: TestCase[] = [
       const bodyText = await response.text();
       const body = JSON.parse(bodyText) as Record<string, unknown>;
       assert(response.status === 500, `expected 500, got ${response.status}`);
+      assertErrorShape(body, "500 model not found");
       assert(
         body.error === "The configured AI model was not found. Check GEMINI_MODEL.",
         "unexpected 404 message",
@@ -399,6 +411,7 @@ const tests: TestCase[] = [
       const bodyText = await response.text();
       const body = JSON.parse(bodyText) as Record<string, unknown>;
       assert(response.status === 503, `expected 503, got ${response.status}`);
+      assertErrorShape(body, "503 busy");
       assert(
         body.error === "The AI service is busy. Try again in a minute.",
         "unexpected 503 message",
@@ -423,6 +436,7 @@ const tests: TestCase[] = [
       const response = await handler(makeRequest(MANUAL_BODY));
       const body = await readJson(response);
       assert(response.status === 503, `expected 503, got ${response.status}`);
+      assertErrorShape(body, "503 skipped retry");
       assert(
         body.error === "The AI service is busy. Try again in a minute.",
         "unexpected 503 message",
@@ -444,6 +458,7 @@ const tests: TestCase[] = [
       const response = await handler(makeRequest(MANUAL_BODY));
       const body = await readJson(response);
       assert(response.status === 504, `expected 504, got ${response.status}`);
+      assertErrorShape(body, "504 timeout");
       assert(
         body.error === "The AI service took longer than expected. Try again.",
         "unexpected timeout message",
@@ -579,6 +594,208 @@ const tests: TestCase[] = [
         );
         assert(state.calls.length === 0, `${testCase.code}: Gemini was called`);
       }
+    },
+  },
+  {
+    name: "unexpected abort errors map to 504 without leaking details",
+    run: async () => {
+      const { createAuditHandler } = await loadRoute();
+      const abortError = Object.assign(new Error("SDK_SECRET_CANARY_DO_NOT_LEAK"), {
+        name: "AbortError",
+      });
+
+      const fetchHandler = createAuditHandler({
+        fetchSite: async () => {
+          throw abortError;
+        },
+        geminiClient: createMockGemini(createState()),
+        apiKey: KEY_CANARY,
+      });
+      const fetchResponse = await fetchHandler(makeRequest(URL_BODY));
+      const fetchText = await fetchResponse.text();
+      const fetchBody = JSON.parse(fetchText) as Record<string, unknown>;
+      assert(fetchResponse.status === 504, `expected 504 for fetch abort, got ${fetchResponse.status}`);
+      assertErrorShape(fetchBody, "504 fetch abort");
+      assert(
+        fetchBody.error === "The site took too long to respond. Try again or use Manual mode.",
+        "unexpected fetch abort message",
+      );
+      assertNoSecrets(fetchText, "fetch abort");
+
+      const geminiHandler = createAuditHandler({
+        generateAudit: async () => {
+          throw abortError;
+        },
+        apiKey: KEY_CANARY,
+      });
+      const geminiResponse = await geminiHandler(makeRequest(MANUAL_BODY));
+      const geminiText = await geminiResponse.text();
+      const geminiBody = JSON.parse(geminiText) as Record<string, unknown>;
+      assert(
+        geminiResponse.status === 504,
+        `expected 504 for Gemini abort, got ${geminiResponse.status}`,
+      );
+      assertErrorShape(geminiBody, "504 Gemini abort");
+      assert(
+        geminiBody.error === "The AI service took longer than expected. Try again.",
+        "unexpected Gemini abort message",
+      );
+      assertNoSecrets(geminiText, "Gemini abort");
+    },
+  },
+  {
+    name: "unexpected Gemini error maps to 502 without leaking details",
+    run: async () => {
+      const { createAuditHandler } = await loadRoute();
+      const handler = createAuditHandler({
+        generateAudit: async () => {
+          throw new Error(SDK_CANARY);
+        },
+        apiKey: KEY_CANARY,
+      });
+
+      const response = await handler(makeRequest(MANUAL_BODY));
+      const bodyText = await response.text();
+      const body = JSON.parse(bodyText) as Record<string, unknown>;
+      assert(response.status === 502, `expected 502, got ${response.status}`);
+      assertErrorShape(body, "502 unexpected Gemini error");
+      assert(
+        body.error === "The AI response could not be used. Try again.",
+        "unexpected error message",
+      );
+      assertNoSecrets(bodyText, "unexpected Gemini error");
+    },
+  },
+  {
+    name: "rate limit rejects excess requests with 429 and Retry-After",
+    run: async () => {
+      const { createAuditHandler } = await loadRoute();
+      const { createRouteGuard } = await import("../src/lib/audit/route-guard.ts");
+      const { sampleAuditResult } = await loadSample();
+      const state = createState();
+      state.responses.push(
+        { text: JSON.stringify(sampleAuditResult) },
+        { text: JSON.stringify(sampleAuditResult) },
+      );
+      const guard = createRouteGuard({ maxRequests: 2 });
+      const handler = createAuditHandler({
+        guard,
+        geminiClient: createMockGemini(state),
+        apiKey: KEY_CANARY,
+        sleep: async () => {},
+      });
+
+      const first = await handler(makeRequest(MANUAL_BODY));
+      const second = await handler(
+        makeRequest(MANUAL_BODY.replace('"Pune"', '"Mumbai"')),
+      );
+      const third = await handler(makeRequest(MANUAL_BODY));
+      const bodyText = await third.text();
+      const body = JSON.parse(bodyText) as Record<string, unknown>;
+
+      assert(first.status === 200, `expected 200 for first request, got ${first.status}`);
+      assert(second.status === 200, `expected 200 for second request, got ${second.status}`);
+      assert(third.status === 429, `expected 429, got ${third.status}`);
+      assert(third.headers.get("retry-after") === "60", "missing Retry-After header");
+      assert(
+        body.error === "Too many audits right now. Please wait a minute and try again.",
+        "unexpected rate limit message",
+      );
+      assertErrorShape(body, "429 rate limit");
+      assertNoSecrets(bodyText, "429 rate limit");
+      assert(state.calls.length === 2, "rate-limited request should not reach Gemini");
+    },
+  },
+  {
+    name: "cached audit results are reused without calling fetchSite or Gemini",
+    run: async () => {
+      const { createAuditHandler } = await loadRoute();
+      const { createRouteGuard } = await import("../src/lib/audit/route-guard.ts");
+      const { sampleAuditResult } = await loadSample();
+      const state = createState();
+      state.responses.push(
+        { text: JSON.stringify(sampleAuditResult) },
+        { text: JSON.stringify(sampleAuditResult) },
+      );
+      let fetchCalls = 0;
+      const handler = createAuditHandler({
+        guard: createRouteGuard(),
+        fetchSite: async () => {
+          fetchCalls += 1;
+          return {
+            ok: true,
+            url: "https://example.com",
+            status: 200,
+            contentType: "text/html",
+            html: "<html><head><title>Example</title></head></html>",
+          };
+        },
+        geminiClient: createMockGemini(state),
+        apiKey: KEY_CANARY,
+        sleep: async () => {},
+      });
+
+      const first = await handler(makeRequest(URL_BODY));
+      const firstBody = await first.text();
+      const second = await handler(makeRequest(URL_BODY));
+      const secondBody = await second.text();
+      const different = await handler(
+        makeRequest(JSON.stringify({ mode: "url", websiteUrl: "https://other.example" })),
+      );
+
+      assert(first.status === 200, `expected 200, got ${first.status}`);
+      assert(first.headers.get("x-sitepulse-cache") === null, "first request should miss");
+      assert(second.status === 200, `expected 200, got ${second.status}`);
+      assert(second.headers.get("x-sitepulse-cache") === "HIT", "second request should hit cache");
+      assert(secondBody === firstBody, "cached body should match");
+      assert(different.status === 200, `expected 200 for new URL, got ${different.status}`);
+      assert(fetchCalls === 2, `expected 2 fetch calls, got ${fetchCalls}`);
+      assert(state.calls.length === 2, `expected 2 Gemini calls, got ${state.calls.length}`);
+    },
+  },
+  {
+    name: "Gemini network errors retry once and map to 502 without leaking details",
+    run: async () => {
+      const { createAuditHandler } = await loadRoute();
+      const { sampleAuditResult } = await loadSample();
+      const networkError = Object.assign(new Error(SDK_CANARY), { code: "ECONNRESET" });
+
+      const retryState = createState();
+      retryState.responses.push(
+        { error: networkError },
+        { text: JSON.stringify(sampleAuditResult) },
+      );
+      let sleeps = 0;
+      const retryHandler = createAuditHandler({
+        geminiClient: createMockGemini(retryState),
+        apiKey: KEY_CANARY,
+        sleep: async () => {
+          sleeps += 1;
+        },
+      });
+      const recovered = await retryHandler(makeRequest(MANUAL_BODY));
+      assert(recovered.status === 200, `expected 200 after retry, got ${recovered.status}`);
+      assert(retryState.calls.length === 2, "expected one network retry");
+      assert(sleeps === 1, "expected one retry delay");
+
+      const failState = createState();
+      failState.responses.push({ error: networkError }, { error: networkError });
+      const failHandler = createAuditHandler({
+        geminiClient: createMockGemini(failState),
+        apiKey: KEY_CANARY,
+        sleep: async () => {},
+      });
+      const failed = await failHandler(makeRequest(MANUAL_BODY));
+      const bodyText = await failed.text();
+      const body = JSON.parse(bodyText) as Record<string, unknown>;
+      assert(failed.status === 502, `expected 502, got ${failed.status}`);
+      assertErrorShape(body, "502 network error");
+      assert(
+        body.error === "The AI service could not be reached. Try again.",
+        "unexpected network error message",
+      );
+      assertNoSecrets(bodyText, "network error");
+      assert(failState.calls.length === 2, "expected one network retry");
     },
   },
   {

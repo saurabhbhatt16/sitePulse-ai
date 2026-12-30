@@ -8,6 +8,7 @@ export type AuditGeminiErrorCode =
   | "unavailable"
   | "model_not_found"
   | "timeout"
+  | "network_error"
   | "invalid_output";
 
 const ERROR_MESSAGES: Record<AuditGeminiErrorCode, string> = {
@@ -16,6 +17,7 @@ const ERROR_MESSAGES: Record<AuditGeminiErrorCode, string> = {
   unavailable: "The AI service is busy. Try again in a minute.",
   model_not_found: "The configured AI model was not found. Check GEMINI_MODEL.",
   timeout: "The AI service took longer than expected. Try again.",
+  network_error: "The AI service could not be reached. Try again.",
   invalid_output: "The AI response could not be used. Try again.",
 };
 
@@ -85,7 +87,7 @@ const recommendationSchema: Schema = {
   properties: {
     title: { type: Type.STRING, maxLength: "120" },
     detail: { type: Type.STRING, maxLength: "400" },
-    estimatedLiftPct: { type: Type.NUMBER, minimum: 0 },
+    estimatedLiftPct: { type: Type.NUMBER, minimum: 0, maximum: 100 },
   },
   required: ["title", "detail", "estimatedLiftPct"],
   propertyOrdering: ["title", "detail", "estimatedLiftPct"],
@@ -170,6 +172,7 @@ function statusToError(status: number | undefined): AuditGeminiError {
   if (status === 429) return new AuditGeminiError("rate_limited");
   if (status === 404) return new AuditGeminiError("model_not_found");
   if (status === 503) return new AuditGeminiError("unavailable");
+  if (status === undefined) return new AuditGeminiError("network_error");
   return new AuditGeminiError("invalid_output");
 }
 
@@ -214,7 +217,7 @@ export async function generateAuditResult(
       const status = extractStatus(error);
       const mapped = statusToError(status);
       if (
-        mapped.code === "unavailable" &&
+        (mapped.code === "unavailable" || mapped.code === "network_error") &&
         !retried &&
         deadline - Date.now() >= RETRY_MIN_REMAINING_MS
       ) {

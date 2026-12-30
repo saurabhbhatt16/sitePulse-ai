@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
@@ -47,12 +47,12 @@ function Slider({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <label htmlFor={id} className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+        <label htmlFor={id} className="text-xs font-medium text-[var(--foreground)]">
           {label}
         </label>
         <output
           htmlFor={id}
-          className="text-sm font-semibold text-zinc-900 dark:text-zinc-50"
+          className="text-sm font-semibold tabular-nums text-[var(--foreground)]"
         >
           {display}
         </output>
@@ -66,7 +66,7 @@ function Slider({
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         aria-valuetext={display}
-        className="h-2 w-full cursor-pointer accent-emerald-600 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:accent-emerald-400"
+        className="h-2 w-full cursor-pointer accent-[#1f6a4a] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] dark:accent-[#7bc89f]"
       />
     </div>
   );
@@ -115,18 +115,18 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
   return (
     <Card title="ROI what-if simulator" icon={SlidersHorizontal}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+        <p className="max-w-xl text-sm leading-6 text-[var(--muted)]">
           Adjust the inputs to see how the recommended fixes change monthly revenue.
         </p>
         <div>
           <CurrencyToggle value={currency} onChange={setCurrency} />
-          <p className="mt-2 text-left text-xs leading-5 text-zinc-600 dark:text-zinc-400 sm:text-right">
+          <p className="mt-2 text-left text-xs leading-5 text-[var(--muted)] sm:text-right">
             {USD_ESTIMATE_NOTE}
           </p>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid gap-5 sm:grid-cols-3">
         <Slider
           id="simulator-visitors"
           label="Monthly visitors"
@@ -160,24 +160,24 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
       </div>
 
       <fieldset className="mt-6">
-        <legend className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+        <legend className="text-xs font-semibold tracking-[0.04em] text-[var(--foreground)] uppercase">
           Apply recommended fixes
         </legend>
-        <div className="mt-3 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+        <div className="mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)]">
           {result.recommendations.map((recommendation) => (
             <label
               key={recommendation.title}
-              className="flex cursor-pointer items-start gap-3 bg-white px-4 py-3 text-sm text-zinc-700 transition-colors duration-200 hover:bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+              className="flex cursor-pointer items-start gap-3 bg-[var(--surface)] px-4 py-3 text-sm text-[var(--foreground)] transition-colors duration-200 hover:bg-[var(--surface-muted)]"
             >
               <input
                 type="checkbox"
                 checked={selectedTitles.includes(recommendation.title)}
                 onChange={() => toggleRecommendation(recommendation.title)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:accent-emerald-400"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f6a4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] dark:accent-[#7bc89f]"
               />
               <span>
                 <span className="block font-semibold">{recommendation.title}</span>
-                <span className="mt-1 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                <span className="mt-1 block text-xs leading-5 text-[var(--muted)]">
                   +{recommendation.estimatedLiftPct}% relative lift
                 </span>
               </span>
@@ -186,18 +186,18 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
         </div>
       </fieldset>
 
-      <div className="mt-6 grid gap-px overflow-hidden rounded-xl bg-zinc-200 dark:bg-zinc-800 sm:grid-cols-2">
-        <div className="bg-white p-4 sm:p-5 dark:bg-zinc-950">
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">Current monthly revenue</p>
-          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+      <div className="mt-6 grid gap-px overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2">
+        <div className="bg-[var(--surface)] p-4 sm:p-5">
+          <p className="text-xs text-[var(--muted)]">Current monthly revenue</p>
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-[var(--foreground)]">
             {display(current)}
           </p>
         </div>
-        <div className="bg-emerald-50/70 p-4 sm:p-5 dark:bg-emerald-950/30">
-          <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
+        <div className="bg-[var(--accent-soft)] p-4 sm:p-5">
+          <p className="text-xs font-medium text-[var(--accent)]">
             Projected monthly revenue
           </p>
-          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-emerald-800 dark:text-emerald-300">
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-[var(--accent)]">
             {display(projected)}
           </p>
         </div>

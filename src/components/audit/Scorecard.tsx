@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   CircleDollarSign,
   Gauge,
@@ -14,6 +14,8 @@ import { Card } from "@/components/ui/Card";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { ScoreGauge } from "@/components/ui/ScoreGauge";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { ESTIMATED_INR_PER_USD } from "@/lib/constants";
+import { formatCurrency } from "@/lib/simulator/format";
 import type { AuditResult } from "@/lib/validation/audit-result";
 
 type ScorecardProps = {
@@ -27,16 +29,16 @@ type StatProps = {
 };
 
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value);
 }
 
 function Stat({ icon: Icon, label, value }: StatProps) {
   return (
-    <div className="flex items-start gap-3 bg-white p-4 sm:p-5 dark:bg-zinc-950">
-      <Icon aria-hidden className="mt-0.5 h-[18px] w-[18px] shrink-0 text-emerald-600 dark:text-emerald-400" />
+    <div className="flex items-start gap-3 bg-[var(--surface)] p-4 sm:p-5">
+      <Icon aria-hidden className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--accent)]" />
       <div>
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">{label}</p>
-        <p className="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-100">{value}</p>
+        <p className="text-xs text-[var(--muted)]">{label}</p>
+        <p className="mt-1 text-base font-semibold text-[var(--foreground)]">{value}</p>
       </div>
     </div>
   );
@@ -46,7 +48,7 @@ export function Scorecard({ result }: ScorecardProps) {
   return (
     <section className="space-y-6">
       <Card title="Health score" icon={Gauge}>
-        <div className="grid gap-px overflow-hidden rounded-xl bg-zinc-200 dark:bg-zinc-800 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 lg:grid-cols-4">
           <ScoreGauge label="Overall" value={result.overall} />
           <ScoreGauge label="SEO" value={result.seo} />
           <ScoreGauge label="Mobile" value={result.mobile} />
@@ -64,7 +66,7 @@ export function Scorecard({ result }: ScorecardProps) {
       </div>
 
       <Card title="Simulator defaults" icon={Activity}>
-        <div className="grid gap-px overflow-hidden rounded-xl bg-zinc-200 dark:bg-zinc-800 sm:grid-cols-3">
+        <div className="grid gap-px overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--border)] sm:grid-cols-3">
           <Stat
             icon={Users}
             label="Visitors / month"
@@ -77,8 +79,12 @@ export function Scorecard({ result }: ScorecardProps) {
           />
           <Stat
             icon={CircleDollarSign}
-            label="Customer value"
-            value={formatNumber(result.simulatorDefaults.averageCustomerValue)}
+            label="Customer value (INR)"
+            value={formatCurrency(
+              result.simulatorDefaults.averageCustomerValue,
+              "INR",
+              ESTIMATED_INR_PER_USD,
+            )}
           />
         </div>
       </Card>

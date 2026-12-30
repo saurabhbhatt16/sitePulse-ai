@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+﻿import { Check } from "lucide-react";
 import { BackToTop } from "@/components/landing/BackToTop";
 import { FeatureSection } from "@/components/landing/FeatureSection";
 import { Hero } from "@/components/landing/Hero";
@@ -20,32 +20,29 @@ const manualPoints = [
 
 export default function Home() {
   return (
-    <div className="flex flex-1 flex-col bg-zinc-50 font-sans dark:bg-black">
+    <div className="flex flex-1 flex-col bg-[var(--background)] font-sans text-[var(--foreground)]">
       <SiteHeader />
       <main>
         <Hero />
         <FeatureSection
           id="audit"
+          eyebrow="Audit"
           title="Audit your website"
-          body="Enter a public URL to check SEO signals, mobile readiness, and conversion basics. The tool fetches the page safely, parses its structure, and turns the findings into scores and recommended fixes."
-          ctaLabel="Start website audit"
+          body="Enter a public URL to check SEO signals, mobile readiness, and conversion basics. The tool fetches the page safely, parses its structure, and turns the findings into clear scores."
+          ctaLabel="Run a URL audit"
           ctaHref="/audit"
+          visualHidden={false}
           visual={
-            <div className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white px-5 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="grid gap-4 sm:grid-cols-3">
               {auditChecks.map((item) => (
-                <div key={item.label} className="flex items-start gap-3 py-4">
-                  <Check
-                    aria-hidden="true"
-                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                      {item.label}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-                      {item.detail}
-                    </p>
-                  </div>
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(24,33,28,0.04)]"
+                >
+                  <p className="text-xs font-semibold tracking-[0.08em] text-[var(--accent)] uppercase">
+                    {item.label}
+                  </p>
+                  <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{item.detail}</p>
                 </div>
               ))}
             </div>
@@ -53,9 +50,10 @@ export default function Home() {
         />
         <FeatureSection
           id="report"
-          title="Download and understand your SEO report"
-          body="Review the scorecard, detected issues, and three prioritized fixes. Download the Markdown or PDF version to share with your team."
-          ctaLabel="See a sample report"
+          eyebrow="Report"
+          title="Get a clear report"
+          body="Review scores, detected issues, and three prioritized fixes. Export the report as Markdown or PDF when you need to share it."
+          ctaLabel="Preview the sample report"
           ctaHref="/audit#sample"
           reverse
           visualHidden={false}
@@ -63,28 +61,39 @@ export default function Home() {
         />
         <FeatureSection
           id="simulator"
-          title="Simulate your revenue"
-          body="Adjust monthly visitors, conversion rate, and average customer value, then apply the recommended fixes to compare current and projected monthly revenue in INR or USD."
-          ctaLabel="Try the simulator"
-          ctaHref="/audit#sample"
+          eyebrow="Simulator"
+          title="Model the upside"
+          body="Use the ROI simulator to adjust visitors, conversion rate, and customer value. The chart compares current revenue with the projected lift from the recommended fixes."
+          ctaLabel="Open the simulator"
+          ctaHref="/audit#simulator"
+          visualHidden={false}
           visual={
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
-              <div className="flex flex-wrap justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                <span>Current vs. projected</span>
-                <span>INR (₹) / USD ($)</span>
-              </div>
-              <div className="mt-6 flex h-32 items-end gap-6">
-                <div className="flex h-full flex-1 flex-col justify-end gap-2">
-                  <div className="h-14 rounded-t-lg bg-zinc-300 dark:bg-zinc-700" />
-                  <p className="text-center text-xs text-zinc-600 dark:text-zinc-400">
-                    Current
-                  </p>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[0_1px_2px_rgba(24,33,28,0.04)]">
+              <div className="flex items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
+                <div>
+                  <p className="text-xs font-semibold tracking-[0.08em] text-[var(--muted)] uppercase">Revenue estimate</p>
+                  <p className="mt-2 text-sm text-[var(--muted)]">Current vs. projected monthly revenue</p>
                 </div>
-                <div className="flex h-full flex-1 flex-col justify-end gap-2">
-                  <div className="h-24 rounded-t-lg bg-emerald-500 dark:bg-emerald-400" />
-                  <p className="text-center text-xs font-medium text-emerald-800 dark:text-emerald-300">
-                    Projected
-                  </p>
+                <p className="text-sm font-semibold text-[var(--accent)]">After fixes</p>
+              </div>
+              <div className="mt-6 space-y-4">
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-sm">
+                    <span className="text-[var(--muted)]">Current</span>
+                    <span className="font-medium text-[var(--foreground)]">Baseline</span>
+                  </div>
+                  <div className="h-3 rounded-full bg-[var(--surface-muted)]">
+                    <div className="h-3 w-[46%] rounded-full bg-[#9aa8a0] dark:bg-[#5f6f66]" />
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-sm">
+                    <span className="text-[var(--muted)]">Projected</span>
+                    <span className="font-medium text-[var(--accent)]">With recommendations</span>
+                  </div>
+                  <div className="h-3 rounded-full bg-[var(--surface-muted)]">
+                    <div className="h-3 w-[72%] rounded-full bg-[#1f6a4a] dark:bg-[#7bc89f]" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -92,26 +101,23 @@ export default function Home() {
         />
         <FeatureSection
           id="manual"
-          title="Manual mode for businesses without a website"
-          body="No public site yet? Enter your business name, niche, city, and current monthly customers. You’ll get the same scored report, three prioritized fixes, and a revenue simulator with no URL fetch."
-          ctaLabel="Audit without a website"
+          eyebrow="Manual mode"
+          title="No website yet?"
+          body="Use manual mode to enter a few business details and still get a practical report. It is a useful starting point before a site goes live."
+          ctaLabel="Try manual mode"
           ctaHref="/audit#manual"
           reverse
+          visualHidden={false}
           visual={
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                What the manual audit covers
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[0_1px_2px_rgba(24,33,28,0.04)]">
+              <p className="text-xs font-semibold tracking-[0.08em] text-[var(--muted)] uppercase">
+                What you&apos;ll enter
               </p>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-5 space-y-3">
                 {manualPoints.map((point) => (
-                  <li key={point} className="flex items-start gap-3">
-                    <Check
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                    />
-                    <span className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                      {point}
-                    </span>
+                  <li key={point} className="flex items-start gap-3 text-sm leading-6 text-[var(--muted)]">
+                    <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <span>{point}</span>
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,8 @@
 import dns from "node:dns/promises";
-import net from "node:net";
+import http from "node:http";
+import https from "node:https";
+import net, { type LookupFunction } from "node:net";
+import { Readable } from "node:stream";
 
 type FetchSiteSuccess = {
   ok: true;
@@ -151,28 +154,33 @@ function dnsFailure(): FetchSiteError {
   );
 }
 
+type PinnedAddress = { address: string; family: 4 | 6 };
+
+type HostCheck =
+  | { ok: true; pinned: PinnedAddress }
+  | { ok: false; error: FetchSiteError };
+
 async function resolveAndValidateHost(
   hostname: string,
   allowPrivateNetworkForTests: boolean,
-): Promise<FetchSiteError | null> {
+): Promise<HostCheck> {
   const bare = normalizeHostname(hostname);
   const ipVersion = net.isIP(bare);
   if (ipVersion !== 0) {
-    if (isBlockedHostname(bare, allowPrivateNetworkForTests)) return invalidUrl();
-    return null;
+    if (isBlockedHostname(bare, allowPrivateNetworkForTests)) {
+      return { ok: false, error: invalidUrl() };
+    }
+    return { ok: true, pinned: { address: bare, family: ipVersion as 4 | 6 } };
   }
 
   let records: Array<{ address: string; family: number }>;
   try {
-    // Residual risk: DNS rebinding / TOCTOU. We validate the resolved IP here,
-    // but fetch resolves DNS again internally; a hostile DNS answer can change
-    // between the two. Full mitigation needs a custom connect/socket hook.
     records = await dns.lookup(bare, { all: true, verbatim: true });
   } catch {
-    return dnsFailure();
+    return { ok: false, error: dnsFailure() };
   }
 
-  if (records.length === 0) return dnsFailure();
+  if (records.length === 0) return { ok: false, error: dnsFailure() };
 
   for (const record of records) {
     const version = net.isIP(record.address);
@@ -182,10 +190,14 @@ async function resolveAndValidateHost(
         : version === 6
           ? isBlockedIpv6(record.address, allowPrivateNetworkForTests)
           : true;
-    if (blocked) return invalidUrl();
+    if (blocked) return { ok: false, error: invalidUrl() };
   }
 
-  return null;
+  const preferred = records.find((record) => record.family === 4) ?? records[0];
+  if (!preferred) return { ok: false, error: dnsFailure() };
+  const family = net.isIP(preferred.address);
+  if (family !== 4 && family !== 6) return { ok: false, error: invalidUrl() };
+  return { ok: true, pinned: { address: preferred.address, family } };
 }
 
 function isHtmlContentType(contentType: string | null): boolean {
@@ -290,7 +302,9 @@ async function readBodyWithLimit(
 async function validateUrlAndHost(
   rawUrl: string,
   allowPrivateNetworkForTests: boolean,
-): Promise<{ ok: true; url: URL } | { ok: false; error: FetchSiteError }> {
+): Promise<
+  { ok: true; url: URL; pinned: PinnedAddress } | { ok: false; error: FetchSiteError }
+> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -308,9 +322,64 @@ async function validateUrlAndHost(
     return { ok: false, error: invalidUrl() };
   }
 
-  const hostError = await resolveAndValidateHost(url.hostname, allowPrivateNetworkForTests);
-  if (hostError) return { ok: false, error: hostError };
-  return { ok: true, url };
+  const hostCheck = await resolveAndValidateHost(
+    url.hostname,
+    allowPrivateNetworkForTests,
+  );
+  if (!hostCheck.ok) return hostCheck;
+  return { ok: true, url, pinned: hostCheck.pinned };
+}
+
+function requestPinned(
+  url: URL,
+  pinned: PinnedAddress,
+  signal: AbortSignal,
+): Promise<Response> {
+  const transport = url.protocol === "https:" ? https : http;
+  const lookup: LookupFunction = (_hostname, options, callback) => {
+    if ("all" in options && options.all) {
+      callback(null, [{ address: pinned.address, family: pinned.family }]);
+    } else {
+      callback(null, pinned.address, pinned.family);
+    }
+  };
+
+  return new Promise<Response>((resolve, reject) => {
+    const req = transport.request(
+      url,
+      {
+        method: "GET",
+        headers: {
+          host: url.host,
+          "user-agent": USER_AGENT,
+          accept: ACCEPT_HEADER,
+          "accept-language": "en-US,en;q=0.9",
+          "accept-encoding": "identity",
+        },
+        lookup,
+        signal,
+      },
+      (res) => {
+        const headers = new Headers();
+        for (const [key, value] of Object.entries(res.headers)) {
+          if (value === undefined) continue;
+          if (Array.isArray(value)) {
+            for (const item of value) headers.append(key, item);
+          } else {
+            headers.set(key, value);
+          }
+        }
+        const status = res.statusCode ?? 502;
+        const body =
+          status === 204 || status === 304
+            ? null
+            : (Readable.toWeb(res) as unknown as BodyInit);
+        resolve(new Response(body, { status, headers }));
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 export async function fetchSite(
@@ -322,10 +391,9 @@ export async function fetchSite(
   const maxRedirects = opts?.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
   const allowPrivateNetworkForTests = opts?.allowPrivateNetworkForTests === true;
 
-  const initial = await validateUrlAndHost(input, allowPrivateNetworkForTests);
-  if (!initial.ok) return initial.error;
+  let current = await validateUrlAndHost(input, allowPrivateNetworkForTests);
+  if (!current.ok) return current.error;
 
-  let currentUrl = initial.url;
   let redirectCount = 0;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -334,16 +402,7 @@ export async function fetchSite(
     while (true) {
       let res: Response;
       try {
-        res = await fetch(currentUrl.toString(), {
-          method: "GET",
-          redirect: "manual",
-          signal: controller.signal,
-          headers: {
-            "user-agent": USER_AGENT,
-            accept: ACCEPT_HEADER,
-            "accept-language": "en-US,en;q=0.9",
-          },
-        });
+        res = await requestPinned(current.url, current.pinned, controller.signal);
       } catch (e: unknown) {
         if (isAbortError(e)) {
           return err(
@@ -382,14 +441,17 @@ export async function fetchSite(
 
         let nextUrl: URL;
         try {
-          nextUrl = new URL(location, currentUrl);
+          nextUrl = new URL(location, current.url);
         } catch {
           return invalidUrl();
         }
 
-        const hopCheck = await validateUrlAndHost(nextUrl.toString(), allowPrivateNetworkForTests);
+        const hopCheck = await validateUrlAndHost(
+          nextUrl.toString(),
+          allowPrivateNetworkForTests,
+        );
         if (!hopCheck.ok) return hopCheck.error;
-        currentUrl = hopCheck.url;
+        current = hopCheck;
         redirectCount += 1;
         continue;
       }
@@ -451,7 +513,7 @@ export async function fetchSite(
 
       return {
         ok: true,
-        url: currentUrl.toString(),
+        url: current.url.toString(),
         status,
         contentType,
         html: bodyResult.text,

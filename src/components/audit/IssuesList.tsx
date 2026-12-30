@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, ShieldAlert, type LucideIcon } from "lucide-react";
+﻿import { AlertTriangle, CheckCircle2, Info, ShieldAlert, type LucideIcon } from "lucide-react";
 import type { AuditResult } from "@/lib/validation/audit-result";
 
 type IssuesListProps = {
@@ -18,7 +18,7 @@ const severityMeta = {
     label: "Medium",
     accent: "border-l-amber-600 dark:border-l-amber-400",
     className:
-      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
+      "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
   },
   low: {
     Icon: Info,
@@ -35,36 +35,35 @@ const severityMeta = {
 export function IssuesList({ issues }: IssuesListProps) {
   if (issues.length === 0) {
     return (
-      <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-        <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0" />
-        No issues detected.
+      <p className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-sm text-[var(--muted)]">
+        <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+        No major issues detected from the available signals.
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-      {issues.map((issue, index) => {
+    <ul className="space-y-3">
+      {issues.map((issue) => {
         const meta = severityMeta[issue.severity];
         const Icon = meta.Icon;
 
         return (
-          <li key={`${issue.title}-${index}`} className="py-4 first:pt-0 last:pb-0">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-              <span
-                className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.className}`}
-              >
-                <Icon aria-hidden className="h-3.5 w-3.5" />
-                {meta.label}
-              </span>
-              <div className={`min-w-0 border-l-2 pl-3 ${meta.accent}`}>
-                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  {issue.title}
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-                  {issue.detail}
-                </p>
+          <li
+            key={`${issue.severity}-${issue.title}`}
+            className={`flex items-start gap-3 rounded-lg border border-l-4 border-[var(--border)] bg-[var(--surface)] p-4 ${meta.accent}`}
+          >
+            <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-[var(--foreground)]">{issue.title}</p>
+                <span
+                  className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold ${meta.className}`}
+                >
+                  {meta.label}
+                </span>
               </div>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{issue.detail}</p>
             </div>
           </li>
         );

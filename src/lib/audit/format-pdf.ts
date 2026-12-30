@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { currentRevenue, projectedRevenue } from "../simulator/calculate.ts";
 import type { AuditResult } from "../validation/audit-result";
 
 const PAGE_WIDTH = 595.28;
@@ -183,16 +184,20 @@ export async function formatPdf(result: AuditResult): Promise<Uint8Array> {
   writeSection(doc, layout, sanitizeForPdf("Prioritized fixes"), fonts, recommendations);
 
   const { monthlyVisitors, conversionRatePct, averageCustomerValue } = result.simulatorDefaults;
-  const currentRevenue = Math.round(
-    (monthlyVisitors * (conversionRatePct / 100) * averageCustomerValue + Number.EPSILON) *
-      100,
-  ) / 100;
+  const current = currentRevenue(result.simulatorDefaults);
+  const projected = projectedRevenue(result.simulatorDefaults, result.recommendations);
+  const totalLiftPct = result.recommendations.reduce(
+    (sum, recommendation) => sum + recommendation.estimatedLiftPct,
+    0,
+  );
 
   writeSection(doc, layout, sanitizeForPdf("Simulator defaults"), fonts, [
     sanitizeForPdf(`Monthly visitors: ${NUMBER_FORMATTER.format(monthlyVisitors)}`),
     sanitizeForPdf(`Conversion rate: ${conversionRatePct}%`),
     `Average customer value: ${formatInr(averageCustomerValue)}`,
-    `Estimated current monthly revenue: ${formatInr(currentRevenue)}`,
+    sanitizeForPdf(`Total estimated lift: ${totalLiftPct}%`),
+    `Estimated current monthly revenue: ${formatInr(current)}`,
+    `Estimated projected monthly revenue (all fixes): ${formatInr(projected)}`,
   ]);
 
   writeSection(doc, layout, "Currency note", fonts, [

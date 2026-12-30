@@ -8,6 +8,8 @@ const CTA_TEXT_MAX = 80;
 const HREF_MAX = 200;
 const MAX_H1S = 5;
 const MAX_CTAS = 8;
+const MAX_H2_COUNT = 200;
+const MAX_LINK_COUNT = 500;
 
 const CTA_SELECTOR =
   'a[href], button, [role="button"], input[type="submit"], input[type="button"]';
@@ -57,12 +59,18 @@ export function parseHtml(html: string, finalUrl: string): ParsedHtmlSignals {
 
   let metaDescription = "";
   let hasViewport = false;
+  let hasOgTags = false;
+  let hasTwitterCard = false;
   $("meta").each((_, element) => {
-    const name = normalize($(element).attr("name") ?? "").toLowerCase();
+    const node = $(element);
+    const name = normalize(node.attr("name") ?? "").toLowerCase();
+    const property = normalize(node.attr("property") ?? "").toLowerCase();
     if (name === "description" && !metaDescription) {
-      metaDescription = clean($(element).attr("content") ?? "", META_MAX);
+      metaDescription = clean(node.attr("content") ?? "", META_MAX);
     }
     if (name === "viewport") hasViewport = true;
+    if (property.startsWith("og:") || name.startsWith("og:")) hasOgTags = true;
+    if (name.startsWith("twitter:")) hasTwitterCard = true;
   });
 
   const h1s: string[] = [];
@@ -105,9 +113,45 @@ export function parseHtml(html: string, finalUrl: string): ParsedHtmlSignals {
   }
 
   let hasCanonical = false;
+  let hasSitemapLink = false;
   $("link").each((_, element) => {
     const rel = normalize($(element).attr("rel") ?? "").toLowerCase();
-    if (rel.split(/\s+/).includes("canonical")) hasCanonical = true;
+    const rels = rel.split(/\s+/);
+    if (rels.includes("canonical")) hasCanonical = true;
+    if (rels.includes("sitemap")) hasSitemapLink = true;
+  });
+
+  const hasJsonLd = $('script[type="application/ld+json"]')
+    .toArray()
+    .some((element) => ($(element).text() ?? "").trim().length > 0);
+
+  const hasContactForm = $text("form")
+    .toArray()
+    .some((element) => $text(element).find("input, textarea, select").length > 0);
+
+  let base: URL | undefined;
+  try {
+    base = new URL(finalUrl);
+  } catch {
+    base = undefined;
+  }
+
+  let internal = 0;
+  let external = 0;
+  $("a[href]").each((_, element) => {
+    if (internal >= MAX_LINK_COUNT && external >= MAX_LINK_COUNT) return false;
+    let resolved: URL;
+    try {
+      resolved = new URL($(element).attr("href") ?? "", finalUrl);
+    } catch {
+      return;
+    }
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return;
+    if (base && resolved.host.toLowerCase() === base.host.toLowerCase()) {
+      if (internal < MAX_LINK_COUNT) internal += 1;
+    } else if (external < MAX_LINK_COUNT) {
+      external += 1;
+    }
   });
 
   const lang = $("html").first().attr("lang") ?? "";
@@ -119,6 +163,13 @@ export function parseHtml(html: string, finalUrl: string): ParsedHtmlSignals {
     h1s,
     images: { total, missingAlt },
     ctaCandidates,
+    h2Count: Math.min($text("h2").length, MAX_H2_COUNT),
+    hasOgTags,
+    hasTwitterCard,
+    hasJsonLd,
+    hasContactForm,
+    hasSitemapLink,
+    links: { internal, external },
     hasCanonical,
     hasLang: normalize(lang).length > 0,
   };

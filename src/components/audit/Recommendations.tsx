@@ -1,4 +1,4 @@
-import { TrendingUp } from "lucide-react";
+﻿import { TrendingUp } from "lucide-react";
 import type { AuditResult } from "@/lib/validation/audit-result";
 
 type RecommendationsProps = {
@@ -7,7 +7,7 @@ type RecommendationsProps = {
 
 export function Recommendations({ recommendations }: RecommendationsProps) {
   return (
-    <ol className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <ol className="divide-y divide-[var(--border)]">
       {recommendations.map((recommendation, index) => (
         <li
           key={recommendation.title}
@@ -15,20 +15,21 @@ export function Recommendations({ recommendations }: RecommendationsProps) {
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)]">
                 {index + 1}
               </span>
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                <h3 className="text-sm font-semibold text-[var(--foreground)]">
                   {recommendation.title}
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
                   {recommendation.detail}
                 </p>
               </div>
             </div>
-            <span className="inline-flex w-fit shrink-0 items-center gap-1 self-start rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-              <TrendingUp aria-hidden className="h-3.5 w-3.5" />+{recommendation.estimatedLiftPct}%
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--accent)]">
+              <TrendingUp aria-hidden className="h-3.5 w-3.5" />
+              +{recommendation.estimatedLiftPct}% lift
             </span>
           </div>
         </li>

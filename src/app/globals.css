@@ -1,7 +1,14 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -11,10 +18,35 @@ html {
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --chart-grid: #e4e4e7;
-  --chart-axis: #52525b;
+  --background: #f7f8f6;
+  --foreground: #18211c;
+  --surface: #ffffff;
+  --surface-muted: #f1f4f1;
+  --border: #d9e1da;
+  --border-strong: #b9c7bc;
+  --muted: #5f6f66;
+  --accent: #1f6a4a;
+  --accent-soft: #e8f2ec;
+  --chart-grid: #dbe5de;
+  --chart-axis: #5f6f66;
+  --chart-current: #94a39a;
+  --chart-projected: #1f6a4a;
+}
+
+.dark {
+  --background: #111714;
+  --foreground: #edf2ee;
+  --surface: #171e1a;
+  --surface-muted: #1d2622;
+  --border: #2d3a33;
+  --border-strong: #415249;
+  --muted: #a8b5ad;
+  --accent: #7bc89f;
+  --accent-soft: #173026;
+  --chart-grid: #2d3a33;
+  --chart-axis: #a8b5ad;
+  --chart-current: #5f7166;
+  --chart-projected: #7bc89f;
 }
 
 @theme inline {
@@ -23,17 +55,23 @@ html {
   --font-sans: var(--font-geist-sans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --chart-grid: #27272a;
-    --chart-axis: #a1a1aa;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  background-image: linear-gradient(180deg, rgba(31, 106, 74, 0.035) 0%, rgba(31, 106, 74, 0) 22rem);
+}
+
+.dark body {
+  background-image: linear-gradient(180deg, rgba(123, 200, 159, 0.05) 0%, rgba(123, 200, 159, 0) 22rem);
+}
+
+::selection {
+  background: #cfe6d8;
+  color: #122019;
+}
+
+.dark ::selection {
+  background: #28523f;
+  color: #edf2ee;
 }
