@@ -1,6 +1,6 @@
 import type { AuditResult } from "../validation/audit-result";
 
-export type ReportFormats = {
+type ReportFormats = {
   plainText: string;
   markdown: string;
 };

@@ -77,6 +77,13 @@ function logResult(name: string, ok: boolean, detail: string): void {
   console.log(`[${ok ? "PASS" : "FAIL"}] ${name} :: ${detail}`);
 }
 
+function assertErrorShape(body: Record<string, unknown>, label: string): void {
+  assert(
+    Object.keys(body).length === 1 && typeof body.error === "string" && body.error.length > 0,
+    `${label}: expected only a non-empty { error: string }`,
+  );
+}
+
 function makeRequest(body: string, contentLength?: string): Request {
   return new Request("http://localhost/api/audit", {
     method: "POST",
@@ -169,7 +176,7 @@ const tests: TestCase[] = [
       );
       assert(state.calls.length === 1, "expected one Gemini call");
       assert(
-        state.calls[0]?.model === "gemini-2.5-flash",
+        state.calls[0]?.model === "gemini-3.5-flash-lite",
         "unexpected default model",
       );
       assert(
@@ -206,6 +213,7 @@ const tests: TestCase[] = [
       );
       const body = await readJson(response);
       assert(response.status === 400, `expected 400, got ${response.status}`);
+      assertErrorShape(body, "400 invalid input");
       assert(body.error === "Please check the form fields.", "unexpected error message");
       assert(fetchCalls === 0, "fetchSite was called for invalid input");
       assert(state.calls.length === 0, "Gemini was called for invalid input");
@@ -231,6 +239,7 @@ const tests: TestCase[] = [
       );
       const declaredBody = await readJson(declared);
       assert(declared.status === 413, `expected 413, got ${declared.status}`);
+      assertErrorShape(declaredBody, "413 declared length");
       assert(
         declaredBody.error === "The request is too large.",
         "unexpected declared-length error",
@@ -239,6 +248,7 @@ const tests: TestCase[] = [
       const streamed = await handler(makeStreamRequest());
       const streamedBody = await readJson(streamed);
       assert(streamed.status === 413, `expected 413, got ${streamed.status}`);
+      assertErrorShape(streamedBody, "413 streamed body");
       assert(
         streamedBody.error === "The request is too large.",
         "unexpected streamed error",
@@ -579,6 +589,7 @@ const tests: TestCase[] = [
         const response = route[method]();
         const body = await readJson(response);
         assert(response.status === 405, `${method}: expected 405`);
+        assertErrorShape(body, `${method} 405`);
         assert(body.error === "Method not allowed.", `${method}: unexpected message`);
       }
     },

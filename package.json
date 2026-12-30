@@ -2,18 +2,21 @@
   "name": "sitepulse-ai",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types scripts/test-fetch-site.ts && node --experimental-strip-types scripts/test-parse-html.ts && node --experimental-strip-types scripts/test-audit-result.ts && node --experimental-strip-types scripts/test-simulator.ts && node --experimental-strip-types scripts/test-format-report.ts && node --experimental-strip-types scripts/test-audit-route.ts"
+    "test": "node --experimental-strip-types scripts/test-fetch-site.ts && node --experimental-strip-types scripts/test-parse-html.ts && node --experimental-strip-types scripts/test-audit-result.ts && node --experimental-strip-types scripts/test-simulator.ts && node --experimental-strip-types scripts/test-format-report.ts && node --experimental-strip-types scripts/test-format-pdf.ts && node --experimental-strip-types scripts/test-audit-route.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
     "cheerio": "^1.2.0",
+    "framer-motion": "^15.0.3",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "^3.11.3",

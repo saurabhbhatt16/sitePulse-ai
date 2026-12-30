@@ -12,6 +12,7 @@ import {
   type ManualDraft,
 } from "@/lib/validation/audit-input";
 import { auditResultSchema, type AuditResult } from "@/lib/validation/audit-result";
+import { useToast } from "@/components/ui/Toast";
 import { Field } from "./Field";
 import { ModeToggle } from "./ModeToggle";
 import { ReportActions } from "./ReportActions";
@@ -22,9 +23,17 @@ type AuditStatus = "idle" | "loading" | "success" | "error";
 
 const GENERIC_ERROR = "The AI response could not be used. Try again.";
 const CLIENT_TIMEOUT_MS = 90_000;
+const FIELD_ORDER: Record<AuditMode, AuditFieldName[]> = {
+  url: ["websiteUrl"],
+  manual: ["businessName", "niche", "city", "currentMonthlyCustomers"],
+};
 
-export default function AuditForm() {
-  const [mode, setMode] = useState<AuditMode>("url");
+type AuditFormProps = {
+  initialMode?: AuditMode;
+};
+
+export default function AuditForm({ initialMode = "url" }: AuditFormProps) {
+  const [mode, setMode] = useState<AuditMode>(initialMode);
   const [urlDraft, setUrlDraft] = useState(defaultUrlDraft);
   const [manualDraft, setManualDraft] = useState(defaultManualDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -32,6 +41,8 @@ export default function AuditForm() {
   const [result, setResult] = useState<AuditResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  const fieldRefs = useRef<Partial<Record<AuditFieldName, HTMLInputElement | null>>>({});
+  const { showToast } = useToast();
 
   useEffect(() => {
     return () => {
@@ -85,8 +96,11 @@ export default function AuditForm() {
 
     const parsedInput = auditInputSchema.safeParse(draft);
     if (!parsedInput.success) {
-      setErrors(toFieldErrors(parsedInput.error));
+      const nextErrors = toFieldErrors(parsedInput.error);
+      setErrors(nextErrors);
       resetLiveResult();
+      const firstInvalid = FIELD_ORDER[draft.mode].find((field) => nextErrors[field]);
+      if (firstInvalid) fieldRefs.current[firstInvalid]?.focus();
       return;
     }
 
@@ -124,6 +138,7 @@ export default function AuditForm() {
             : GENERIC_ERROR;
         setErrorMessage(bodyError);
         setStatus("error");
+        showToast(bodyError, "error");
         return;
       }
 
@@ -132,6 +147,7 @@ export default function AuditForm() {
       if (!parsedResult.success) {
         setErrorMessage(GENERIC_ERROR);
         setStatus("error");
+        showToast(GENERIC_ERROR, "error");
         return;
       }
 
@@ -140,13 +156,17 @@ export default function AuditForm() {
     } catch {
       if (controller.signal.aborted) {
         if (timedOut) {
-          setErrorMessage("The AI service took longer than expected. Try again.");
+          const message = "The AI service took longer than expected. Try again.";
+          setErrorMessage(message);
           setStatus("error");
+          showToast(message, "error");
         }
         return;
       }
-      setErrorMessage("We couldn't reach the audit service. Try again.");
+      const message = "We couldn't reach the audit service. Try again.";
+      setErrorMessage(message);
       setStatus("error");
+      showToast(message, "error");
     } finally {
       clearTimeout(timeoutId);
       if (controllerRef.current === controller) {
@@ -164,14 +184,14 @@ export default function AuditForm() {
   };
 
   return (
-    <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-xl shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/40 sm:p-7">
+    <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-200/60 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/40 sm:p-6">
       <ModeToggle value={mode} onChange={changeMode} />
 
       <form onSubmit={handleSubmit} noValidate aria-busy={status === "loading"} className="mt-6">
         {hasErrors ? (
           <p
             role="alert"
-            className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+            className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
           >
             <CircleAlert aria-hidden className="h-4 w-4 shrink-0" />
             Please fix the highlighted fields.
@@ -180,6 +200,9 @@ export default function AuditForm() {
 
         {mode === "url" ? (
           <Field
+            ref={(node) => {
+              fieldRefs.current.websiteUrl = node;
+            }}
             id="websiteUrl"
             label="Website URL"
             value={urlDraft.websiteUrl}
@@ -193,6 +216,9 @@ export default function AuditForm() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
+              ref={(node) => {
+                fieldRefs.current.businessName = node;
+              }}
               id="businessName"
               label="Business name"
               value={manualDraft.businessName}
@@ -201,6 +227,9 @@ export default function AuditForm() {
               placeholder="Acme Studio"
             />
             <Field
+              ref={(node) => {
+                fieldRefs.current.niche = node;
+              }}
               id="niche"
               label="Niche"
               value={manualDraft.niche}
@@ -209,6 +238,9 @@ export default function AuditForm() {
               placeholder="Local dental clinic"
             />
             <Field
+              ref={(node) => {
+                fieldRefs.current.city = node;
+              }}
               id="city"
               label="City"
               value={manualDraft.city}
@@ -217,6 +249,9 @@ export default function AuditForm() {
               placeholder="Pune"
             />
             <Field
+              ref={(node) => {
+                fieldRefs.current.currentMonthlyCustomers = node;
+              }}
               id="currentMonthlyCustomers"
               label="Current monthly customers"
               value={manualDraft.currentMonthlyCustomers}
@@ -236,7 +271,7 @@ export default function AuditForm() {
         <button
           type="submit"
           disabled={status === "loading"}
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400"
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400"
         >
           {status === "loading" ? "Auditing…" : "Continue to audit"}
           <ArrowRight aria-hidden className="h-4 w-4" />

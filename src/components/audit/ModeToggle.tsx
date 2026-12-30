@@ -38,16 +38,16 @@ export function ModeToggle({ value, onChange }: ModeToggleProps) {
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
+            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
               active
                 ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-50"
-                : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
+                : "text-zinc-600 hover:bg-white/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
             }`}
           >
             <Icon aria-hidden className="h-5 w-5 shrink-0" />
             <span className="flex flex-col">
               <span className="text-sm font-semibold">{option.label}</span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
                 {option.description}
               </span>
             </span>

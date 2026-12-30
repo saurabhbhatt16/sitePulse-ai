@@ -7,11 +7,11 @@ type RecommendationsProps = {
 
 export function Recommendations({ recommendations }: RecommendationsProps) {
   return (
-    <ol className="space-y-3">
+    <ol className="divide-y divide-zinc-200 dark:divide-zinc-800">
       {recommendations.map((recommendation, index) => (
         <li
           key={recommendation.title}
-          className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
+          className="py-4 first:pt-0 last:pb-0"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">

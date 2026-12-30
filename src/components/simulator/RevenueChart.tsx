@@ -37,12 +37,17 @@ export function RevenueChart({
       <div className="h-64 w-full" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 12, right: 8, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+            <XAxis
+              dataKey="name"
+              tick={{ fontSize: 12, fill: "var(--chart-axis)" }}
+              tickLine={false}
+              axisLine={false}
+            />
             <YAxis
-              width={96}
+              width={88}
               tickFormatter={(value) => display(Number(value))}
-              tick={{ fontSize: 10 }}
+              tick={{ fontSize: 11, fill: "var(--chart-axis)" }}
               tickLine={false}
               axisLine={false}
             />

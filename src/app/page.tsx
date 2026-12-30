@@ -1,73 +1,126 @@
-"use client";
+import { Check } from "lucide-react";
+import { BackToTop } from "@/components/landing/BackToTop";
+import { FeatureSection } from "@/components/landing/FeatureSection";
+import { Hero } from "@/components/landing/Hero";
+import { SampleReportDownloads } from "@/components/landing/SampleReportDownloads";
+import { SiteFooter } from "@/components/landing/SiteFooter";
+import { SiteHeader } from "@/components/landing/SiteHeader";
 
-import { useState } from "react";
-import { FileText } from "lucide-react";
-import AuditForm from "@/components/audit/AuditForm";
-import { Scorecard, ScorecardError } from "@/components/audit/Scorecard";
-import { ReportActions } from "@/components/audit/ReportActions";
-import { RoiSimulator } from "@/components/simulator/RoiSimulator";
-import { sampleAuditResult } from "@/lib/audit/sample-result";
-import { auditResultSchema } from "@/lib/validation/audit-result";
+const auditChecks = [
+  { label: "SEO", detail: "Title, meta description, H1s, and image alt text" },
+  { label: "Mobile", detail: "Viewport tag and responsive readiness" },
+  { label: "Conversion", detail: "Calls to action and page links" },
+];
 
-const sampleReportLabel = "Sample data — no API call";
+const manualPoints = [
+  "Business name, niche, and city",
+  "Current monthly customers",
+  "The same scored report and revenue simulator",
+];
 
 export default function Home() {
-  const [showSample, setShowSample] = useState(false);
-  const sampleParse = auditResultSchema.safeParse(sampleAuditResult);
-
   return (
-    <div className="flex flex-1 flex-col items-center bg-zinc-50 px-4 py-12 font-sans dark:bg-black sm:px-6 lg:px-8">
-      <main className="w-full">
-        <div className="mx-auto w-full max-w-2xl">
-          <header className="mb-8 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">
-              SitePulse AI
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
-              Audit your online presence
-            </h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              Choose a website URL or tell us about your business. We&apos;ll turn
-              the signals into a growth score and revenue simulation.
-            </p>
-          </header>
-
-          <AuditForm />
-
-          <div className="mt-6 flex justify-center">
-            <button
-              type="button"
-              aria-pressed={showSample}
-              onClick={() => setShowSample(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-semibold text-zinc-800 shadow-sm transition hover:border-emerald-500 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-emerald-500 dark:hover:text-emerald-300"
-            >
-              <FileText aria-hidden className="h-4 w-4" />
-              Preview sample report
-            </button>
-          </div>
-        </div>
-
-        {showSample ? (
-          <div className="mx-auto mt-6 w-full max-w-2xl lg:max-w-5xl">
-            <p className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
-              {sampleReportLabel}
-            </p>
-            {sampleParse.success ? (
-              <>
-                <Scorecard result={sampleParse.data} />
-                <div className="mt-6">
-                  <ReportActions result={sampleParse.data} />
+    <div className="flex flex-1 flex-col bg-zinc-50 font-sans dark:bg-black">
+      <SiteHeader />
+      <main>
+        <Hero />
+        <FeatureSection
+          id="audit"
+          title="Audit your website"
+          body="Enter a public URL to check SEO signals, mobile readiness, and conversion basics. The tool fetches the page safely, parses its structure, and turns the findings into scores and recommended fixes."
+          ctaLabel="Start website audit"
+          ctaHref="/audit"
+          visual={
+            <div className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white px-5 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950">
+              {auditChecks.map((item) => (
+                <div key={item.label} className="flex items-start gap-3 py-4">
+                  <Check
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      {item.label}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                      {item.detail}
+                    </p>
+                  </div>
                 </div>
-                <div className="mt-6">
-                  <RoiSimulator result={sampleParse.data} />
+              ))}
+            </div>
+          }
+        />
+        <FeatureSection
+          id="report"
+          title="Download and understand your SEO report"
+          body="Review the scorecard, detected issues, and three prioritized fixes. Download the Markdown or PDF version to share with your team."
+          ctaLabel="See a sample report"
+          ctaHref="/audit#sample"
+          reverse
+          visualHidden={false}
+          visual={<SampleReportDownloads />}
+        />
+        <FeatureSection
+          id="simulator"
+          title="Simulate your revenue"
+          body="Adjust monthly visitors, conversion rate, and average customer value, then apply the recommended fixes to compare current and projected monthly revenue in INR or USD."
+          ctaLabel="Try the simulator"
+          ctaHref="/audit#sample"
+          visual={
+            <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
+              <div className="flex flex-wrap justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+                <span>Current vs. projected</span>
+                <span>INR (₹) / USD ($)</span>
+              </div>
+              <div className="mt-6 flex h-32 items-end gap-6">
+                <div className="flex h-full flex-1 flex-col justify-end gap-2">
+                  <div className="h-14 rounded-t-lg bg-zinc-300 dark:bg-zinc-700" />
+                  <p className="text-center text-xs text-zinc-600 dark:text-zinc-400">
+                    Current
+                  </p>
                 </div>
-              </>
-            ) : (
-              <ScorecardError message="Sample report data is unavailable." />
-            )}
-          </div>
-        ) : null}
+                <div className="flex h-full flex-1 flex-col justify-end gap-2">
+                  <div className="h-24 rounded-t-lg bg-emerald-500 dark:bg-emerald-400" />
+                  <p className="text-center text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                    Projected
+                  </p>
+                </div>
+              </div>
+            </div>
+          }
+        />
+        <FeatureSection
+          id="manual"
+          title="Manual mode for businesses without a website"
+          body="No public site yet? Enter your business name, niche, city, and current monthly customers. You’ll get the same scored report, three prioritized fixes, and a revenue simulator with no URL fetch."
+          ctaLabel="Audit without a website"
+          ctaHref="/audit#manual"
+          reverse
+          visual={
+            <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
+              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                What the manual audit covers
+              </p>
+              <ul className="mt-4 space-y-3">
+                {manualPoints.map((point) => (
+                  <li key={point} className="flex items-start gap-3">
+                    <Check
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    />
+                    <span className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                      {point}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          }
+        />
       </main>
+      <SiteFooter />
+      <BackToTop />
     </div>
   );
 }

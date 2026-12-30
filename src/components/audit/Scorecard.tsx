@@ -32,11 +32,11 @@ function formatNumber(value: number): string {
 
 function Stat({ icon: Icon, label, value }: StatProps) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-      <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+    <div className="flex items-start gap-3 bg-white p-4 sm:p-5 dark:bg-zinc-950">
+      <Icon aria-hidden className="mt-0.5 h-[18px] w-[18px] shrink-0 text-emerald-600 dark:text-emerald-400" />
       <div>
-        <p className="text-xs text-zinc-500 dark:text-zinc-500">{label}</p>
-        <p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">{value}</p>
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">{label}</p>
+        <p className="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-100">{value}</p>
       </div>
     </div>
   );
@@ -46,7 +46,7 @@ export function Scorecard({ result }: ScorecardProps) {
   return (
     <section className="space-y-6">
       <Card title="Health score" icon={Gauge}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-xl bg-zinc-200 dark:bg-zinc-800 sm:grid-cols-2 lg:grid-cols-4">
           <ScoreGauge label="Overall" value={result.overall} />
           <ScoreGauge label="SEO" value={result.seo} />
           <ScoreGauge label="Mobile" value={result.mobile} />
@@ -64,7 +64,7 @@ export function Scorecard({ result }: ScorecardProps) {
       </div>
 
       <Card title="Simulator defaults" icon={Activity}>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-px overflow-hidden rounded-xl bg-zinc-200 dark:bg-zinc-800 sm:grid-cols-3">
           <Stat
             icon={Users}
             label="Visitors / month"
@@ -92,7 +92,7 @@ export function ScorecardSkeleton() {
       <Card>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-40" />
+            <Skeleton key={index} className="h-44" />
           ))}
         </div>
       </Card>

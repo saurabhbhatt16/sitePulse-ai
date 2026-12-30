@@ -35,3 +35,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# skills:start
+/.agents/skills/code-review
+/.agents/skills/ponytail
+# skills:end

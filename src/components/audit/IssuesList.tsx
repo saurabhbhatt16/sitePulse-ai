@@ -9,24 +9,27 @@ const severityMeta = {
   high: {
     Icon: ShieldAlert,
     label: "High",
+    accent: "border-l-red-600 dark:border-l-red-400",
     className:
       "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300",
   },
   medium: {
     Icon: AlertTriangle,
     label: "Medium",
+    accent: "border-l-amber-600 dark:border-l-amber-400",
     className:
       "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
   },
   low: {
     Icon: Info,
     label: "Low",
+    accent: "border-l-sky-600 dark:border-l-sky-400",
     className:
       "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300",
   },
 } satisfies Record<
   AuditResult["issues"][number]["severity"],
-  { Icon: LucideIcon; label: string; className: string }
+  { Icon: LucideIcon; label: string; accent: string; className: string }
 >;
 
 export function IssuesList({ issues }: IssuesListProps) {
@@ -40,16 +43,13 @@ export function IssuesList({ issues }: IssuesListProps) {
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
       {issues.map((issue, index) => {
         const meta = severityMeta[issue.severity];
         const Icon = meta.Icon;
 
         return (
-          <li
-            key={`${issue.title}-${index}`}
-            className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
-          >
+          <li key={`${issue.title}-${index}`} className="py-4 first:pt-0 last:pb-0">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
               <span
                 className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.className}`}
@@ -57,7 +57,7 @@ export function IssuesList({ issues }: IssuesListProps) {
                 <Icon aria-hidden className="h-3.5 w-3.5" />
                 {meta.label}
               </span>
-              <div className="min-w-0">
+              <div className={`min-w-0 border-l-2 pl-3 ${meta.accent}`}>
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   {issue.title}
                 </h3>

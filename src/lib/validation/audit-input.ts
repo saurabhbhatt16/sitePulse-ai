@@ -58,8 +58,6 @@ export const auditInputSchema = z.discriminatedUnion("mode", [
   manualModeSchema,
 ]);
 
-export type AuditInput = z.infer<typeof auditInputSchema>;
-
 export type UrlDraft = {
   mode: "url";
   websiteUrl: string;
@@ -72,8 +70,6 @@ export type ManualDraft = {
   city: string;
   currentMonthlyCustomers: string;
 };
-
-export type AuditDraft = UrlDraft | ManualDraft;
 
 export const defaultUrlDraft: UrlDraft = {
   mode: "url",

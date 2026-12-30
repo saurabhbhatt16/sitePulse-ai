@@ -47,7 +47,7 @@ function Slider({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <label htmlFor={id} className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+        <label htmlFor={id} className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
           {label}
         </label>
         <output
@@ -66,7 +66,7 @@ function Slider({
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         aria-valuetext={display}
-        className="h-2 w-full cursor-pointer accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:accent-emerald-400"
+        className="h-2 w-full cursor-pointer accent-emerald-600 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:accent-emerald-400"
       />
     </div>
   );
@@ -115,18 +115,18 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
   return (
     <Card title="ROI what-if simulator" icon={SlidersHorizontal}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-xl text-sm text-zinc-600 dark:text-zinc-300">
+        <p className="max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">
           Adjust the inputs to see how the recommended fixes change monthly revenue.
         </p>
         <div>
           <CurrencyToggle value={currency} onChange={setCurrency} />
-          <p className="mt-2 text-left text-xs text-zinc-500 dark:text-zinc-400 sm:text-right">
+          <p className="mt-2 text-left text-xs leading-5 text-zinc-600 dark:text-zinc-400 sm:text-right">
             {USD_ESTIMATE_NOTE}
           </p>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-3">
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Slider
           id="simulator-visitors"
           label="Monthly visitors"
@@ -160,14 +160,14 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
       </div>
 
       <fieldset className="mt-6">
-        <legend className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+        <legend className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
           Apply recommended fixes
         </legend>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <div className="mt-3 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
           {result.recommendations.map((recommendation) => (
             <label
               key={recommendation.title}
-              className="flex cursor-pointer items-start gap-2 rounded-xl border border-zinc-200 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:text-zinc-200"
+              className="flex cursor-pointer items-start gap-3 bg-white px-4 py-3 text-sm text-zinc-700 transition-colors duration-200 hover:bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
             >
               <input
                 type="checkbox"
@@ -177,7 +177,7 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
               />
               <span>
                 <span className="block font-semibold">{recommendation.title}</span>
-                <span className="mt-1 block text-zinc-500 dark:text-zinc-400">
+                <span className="mt-1 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">
                   +{recommendation.estimatedLiftPct}% relative lift
                 </span>
               </span>
@@ -186,18 +186,18 @@ export function RoiSimulator({ result }: RoiSimulatorProps) {
         </div>
       </fieldset>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Current monthly revenue</p>
-          <p className="mt-1 break-words text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+      <div className="mt-6 grid gap-px overflow-hidden rounded-xl bg-zinc-200 dark:bg-zinc-800 sm:grid-cols-2">
+        <div className="bg-white p-4 sm:p-5 dark:bg-zinc-950">
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Current monthly revenue</p>
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             {display(current)}
           </p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
-          <p className="text-xs text-emerald-700 dark:text-emerald-300">
+        <div className="bg-emerald-50/70 p-4 sm:p-5 dark:bg-emerald-950/30">
+          <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
             Projected monthly revenue
           </p>
-          <p className="mt-1 break-words text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-emerald-800 dark:text-emerald-300">
             {display(projected)}
           </p>
         </div>

@@ -59,7 +59,7 @@ export type GenerateAuditOptions = {
 export const GEMINI_BUDGET_MS = 60_000;
 const RETRY_DELAY_MS = 2000;
 const RETRY_MIN_REMAINING_MS = 3000;
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 const scoreSchema: Schema = {
   type: Type.INTEGER,
@@ -93,7 +93,7 @@ const recommendationSchema: Schema = {
   maxProperties: "3",
 };
 
-export const geminiResponseSchema: Schema = {
+const geminiResponseSchema: Schema = {
   type: Type.OBJECT,
   properties: {
     overall: scoreSchema,
